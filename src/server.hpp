@@ -111,8 +111,7 @@ public:
         }
     }
 
-    virtual void init(const boost::property_tree::ptree& pt)
-            throw(std::runtime_error) = 0;
+    virtual void init(const boost::property_tree::ptree& pt) = 0;
 
     /// Start the listening process.
     virtual void start() {}
@@ -193,7 +192,7 @@ public:
     {
     }
 
-    void init(const boost::property_tree::ptree& pt) throw(std::runtime_error) {
+    void init(const boost::property_tree::ptree& pt) {
         if (m_acceptor.is_open())
             m_acceptor.close();
 
@@ -280,7 +279,7 @@ public:
             ::unlink(m_endpoint.path().c_str());
     }
 
-    void init(const boost::property_tree::ptree& pt) throw(std::runtime_error) {
+    void init(const boost::property_tree::ptree& pt) {
         if (m_acceptor.is_open())
             m_acceptor.close();
 

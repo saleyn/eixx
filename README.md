@@ -33,6 +33,15 @@ handling many connections and mailboxes in one OS thread.
 Ths library is dependend on http://www.boost.org project and
 erl_interface, which is a part of the www.erlang.org distribution.
 
+Requirements:
+
+* C++26 language mode (`-std=c++26`)
+* GCC 14 or later, or Clang 17 or later. Older releases are rejected at
+  configure time with a message naming these versions.
+* CMake 3.31 or later. Earlier CMake releases do not know the C++26 flags.
+  CMake 4.x also rejects the project's `cmake_minimum_required(VERSION 3.1.0)`
+  until that is raised; use `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` as a workaround.
+
 ### Downloading ###
 
 Repository location: http://github.com/saleyn/eixx

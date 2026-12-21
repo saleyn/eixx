@@ -4,6 +4,9 @@ cmake_minimum_required(VERSION 3.1.0 FATAL_ERROR)
 # Overrides - must be placed before 'project'
 set(CMAKE_USER_MAKE_RULES_OVERRIDE "${CMAKE_SOURCE_DIR}/build-aux/CMakeInit.txt")
 
+# Compiler floor for C++26 - must run before 'project' (see the script header)
+include(${CMAKE_SOURCE_DIR}/build-aux/CheckCompilerFloor.cmake)
+
 project(eixx VERSION 1.4)
 
 #===============================================================================

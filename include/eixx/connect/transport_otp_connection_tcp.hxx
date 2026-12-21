@@ -83,8 +83,9 @@ void tcp_connection<Handler, Alloc>::connect(
     tcp::resolver::query q(host, epmd_port);
     m_state    = CS_WAIT_RESOLVE;
     auto pthis = this->shared_from_this();
-    m_resolver.async_resolve(q, [pthis](auto& err, auto& ep_iterator) {
-        pthis->handle_resolve(err, ep_iterator);
+    m_resolver.async_resolve(q, [pthis](const boost::system::error_code& err,
+                                        tcp::resolver::results_type results) {
+        pthis->handle_resolve(err, results.begin());
     });
 }
 
@@ -106,7 +107,8 @@ void tcp_connection<Handler, Alloc>::handle_resolve(
     m_state     = CS_WAIT_EPMD_CONNECT;
     auto pthis  = this->shared_from_this();
     auto epnext = ++ep_iterator;
-    m_socket.async_connect(m_peer_endpoint, [pthis, epnext](auto& a_err) {
+    m_socket.async_connect(m_peer_endpoint,
+                           [pthis, epnext](const boost::system::error_code& a_err) {
         pthis->handle_epmd_connect(a_err, epnext);
     });
 }
@@ -151,7 +153,7 @@ void tcp_connection<Handler, Alloc>::handle_epmd_connect(
         auto pthis      = this->shared_from_this();
         auto epnext     = ++ep_iterator;
         m_socket.async_connect(m_peer_endpoint,
-                               [pthis, epnext](auto& a_err) {
+                               [pthis, epnext](const boost::system::error_code& a_err) {
                                    pthis->handle_epmd_connect(a_err, epnext);
                                });
     } else {

@@ -1,0 +1,101 @@
+[1/24] Building CXX object src/CMakeFiles/eixx_static.dir/config.cpp.o
+[2/24] Building CXX object src/CMakeFiles/eixx.dir/config.cpp.o
+[3/24] Building CXX object src/CMakeFiles/eixx_static.dir/am.cpp.o
+[4/24] Building CXX object src/CMakeFiles/eixx.dir/am.cpp.o
+[5/24] Building CXX object src/CMakeFiles/eixx_static.dir/basic_otp_node_local.cpp.o
+[6/24] Building CXX object src/CMakeFiles/eixx.dir/basic_otp_node_local.cpp.o
+[7/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_eterm_encode.cpp.o
+[8/24] Linking CXX shared library src/libeixx.so.1.4
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the '-flto' option documentation for more information
+[9/24] Creating library symlink src/libeixx.so
+[10/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_eterm_format.cpp.o
+[11/24] Building CXX object src/CMakeFiles/test-node.dir/test_node.cpp.o
+[12/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_eterm_refc.cpp.o
+/src/test/test_eterm_refc.cpp: In instantiation of 'counted_alloc<T>::counted_alloc(const counted_alloc<T>&) [with T = char]':
+/src/include/eixx/marshal/alloc_base.hpp:102:70:   required from 'eixx::marshal::blob<T, Alloc>::blob(size_t, const Alloc&) [with T = char; Alloc = counted_alloc<char>; size_t = long unsigned int]'
+  102 |             : base_t(a), m_rc(1), m_size(n), m_data(this->allocate(n)) {
+      |                                                                      ^
+/src/include/eixx/marshal/list.hpp:78:22:   required from 'static eixx::marshal::list<Alloc>::blob_t* eixx::marshal::list<Alloc>::empty_list() [with Alloc = counted_alloc<char>; blob_t = eixx::marshal::blob<char, counted_alloc<char> >]'
+   78 |             auto p = new blob_t(sizeof(header_t));
+      |                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/src/include/eixx/marshal/list.hpp:136:54:   required from 'eixx::marshal::list<Alloc>::list(std::nullptr_t) [with Alloc = counted_alloc<char>; std::nullptr_t = std::nullptr_t]'
+  136 |     explicit list(std::nullptr_t) : m_blob(empty_list()) {}
+      |                                            ~~~~~~~~~~^~
+/src/test/test_eterm_refc.cpp:71:31:   required from here
+   71 |     list<my_alloc> lst(nullptr);  // Allocates static global empty list
+      |                               ^
+/src/test/test_eterm_refc.cpp:34:5: warning: base class 'class std::allocator<char>' should be explicitly initialized in the copy constructor [-Wextra]
+   34 |     counted_alloc(const counted_alloc<T>& /*a*/) {}
+      |     ^~~~~~~~~~~~~
+/src/test/test_eterm_refc.cpp: In instantiation of 'counted_alloc<T>::counted_alloc(const counted_alloc<T>&) [with T = eixx::marshal::cons<counted_alloc<char> >]':
+/src/include/eixx/marshal/alloc_base.hpp:46:63:   required from 'eixx::marshal::alloc_base_impl<T, Alloc>::alloc_impl::alloc_impl(const eixx::marshal::alloc_base_impl<T, Alloc>::T_alloc_type&) [with T = eixx::marshal::cons<counted_alloc<char> >; Alloc = counted_alloc<char>; eixx::marshal::alloc_base_impl<T, Alloc>::T_alloc_type = std::allocator_traits<counted_alloc<char> >::rebind_alloc<eixx::marshal::cons<counted_alloc<char> > >]'
+   46 |             alloc_impl(T_alloc_type const& a) : T_alloc_type(a) {}
+      |                                                               ^
+/src/include/eixx/marshal/alloc_base.hpp:63:54:   required from 'eixx::marshal::alloc_base<T, Alloc>::alloc_base(const Alloc&) [with T = eixx::marshal::cons<counted_alloc<char> >; Alloc = counted_alloc<char>]'
+   63 |         alloc_base(const Alloc& alloc) : base_t(alloc) {}
+      |                                                      ^
+/src/include/eixx/marshal/list.hpp:184:23:   required from 'eixx::marshal::list<Alloc>::list(const eixx::marshal::eterm<Alloc>*, size_t, const Alloc&) [with Alloc = counted_alloc<char>; size_t = long unsigned int]'
+  184 |         : base_t(alloc) { init(items, a_size, alloc); }
+      |                       ^
+/src/include/eixx/marshal/list.hpp:187:50:   required from 'eixx::marshal::list<Alloc>::list(std::initializer_list<eixx::marshal::eterm<Alloc> >, const Alloc&) [with Alloc = counted_alloc<char>]'
+  187 |         : list(items.begin(), items.size(), alloc) {}
+      |                                                  ^
+/src/test/test_eterm_refc.cpp:123:50:   required from here
+  123 |         term et = list<my_alloc>({1, 2, 3}, alloc);
+      |                                                  ^
+/src/test/test_eterm_refc.cpp:34:5: warning: base class 'class std::allocator<char>' should be explicitly initialized in the copy constructor [-Wextra]
+   34 |     counted_alloc(const counted_alloc<T>& /*a*/) {}
+      |     ^~~~~~~~~~~~~
+/src/test/test_eterm_refc.cpp: In instantiation of 'counted_alloc<T>::counted_alloc(const counted_alloc<T>&) [with T = eixx::marshal::eterm<counted_alloc<char> >]':
+/usr/local/include/c++/14.4.0/bits/stl_vector.h:149:22:   required from 'std::_Vector_base<_Tp, _Alloc>::_Vector_impl::_Vector_impl(const std::_Vector_base<_Tp, _Alloc>::_Tp_alloc_type&) [with _Tp = eixx::marshal::eterm<counted_alloc<char> >; _Alloc = counted_alloc<eixx::marshal::eterm<counted_alloc<char> > >; std::_Vector_base<_Tp, _Alloc>::_Tp_alloc_type = std::allocator_traits<counted_alloc<eixx::marshal::eterm<counted_alloc<char> > > >::rebind_alloc<eixx::marshal::eterm<counted_alloc<char> > >]'
+  149 |         : _Tp_alloc_type(__a)
+      |                             ^
+/usr/local/include/c++/14.4.0/bits/stl_vector.h:324:9:   required from 'std::_Vector_base<_Tp, _Alloc>::_Vector_base(const allocator_type&) [with _Tp = eixx::marshal::eterm<counted_alloc<char> >; _Alloc = counted_alloc<eixx::marshal::eterm<counted_alloc<char> > >; allocator_type = counted_alloc<eixx::marshal::eterm<counted_alloc<char> > >]'
+  324 |       : _M_impl(__a) { }
+      |         ^~~~~~~~~~~~
+/usr/local/include/c++/14.4.0/bits/stl_vector.h:546:18:   required from 'std::vector<_Tp, _Alloc>::vector(const allocator_type&) [with _Tp = eixx::marshal::eterm<counted_alloc<char> >; _Alloc = counted_alloc<eixx::marshal::eterm<counted_alloc<char> > >; allocator_type = counted_alloc<eixx::marshal::eterm<counted_alloc<char> > >]'
+  546 |       : _Base(__a) { }
+      |                  ^
+/src/include/eixx/marshal/eterm_format.hxx:70:75:   required from 'eixx::marshal::{anonymous}::vector<Alloc>::vector(const Alloc&) [with Alloc = counted_alloc<char>]'
+   70 |             explicit vector(const Alloc& a_alloc = Alloc()) : base(a_alloc)
+      |                                                                           ^
+/src/include/eixx/marshal/eterm_format.hxx:355:23:   required from 'eixx::marshal::eterm<Alloc> eixx::marshal::eformat(const char**, __va_list_tag (*)[1], const Alloc&) [with Alloc = counted_alloc<char>; va_list = __va_list_tag [1]]'
+  355 |         vector<Alloc> v(a_alloc);
+      |                       ^
+/src/include/eixx/marshal/eterm.hxx:430:30:   required from 'static eixx::marshal::eterm<Alloc> eixx::marshal::eterm<Alloc>::format(const Alloc&, const char**, __va_list_tag (*)[1]) [with Alloc = counted_alloc<char>; va_list = __va_list_tag [1]]'
+  430 |         return eformat<Alloc>(fmt, pap, a_alloc);
+      |                ~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+/src/include/eixx/marshal/eterm.hxx:458:24:   required from 'static eixx::marshal::eterm<Alloc> eixx::marshal::eterm<Alloc>::format(const Alloc&, const char*, ...) [with Alloc = counted_alloc<char>]'
+  458 |     try { return format(a_alloc, &fmt, &ap); } catch (...) { va_end(ap); throw; }
+      |                  ~~~~~~^~~~~~~~~~~~~~~~~~~~
+/src/test/test_eterm_refc.cpp:77:59:   required from here
+   77 |             eterm<my_alloc> term = eterm<my_alloc>::format(alloc,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
+   78 |                 "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a]",
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   79 |                   1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+      |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/src/test/test_eterm_refc.cpp:34:5: warning: base class 'class std::allocator<char>' should be explicitly initialized in the copy constructor [-Wextra]
+   34 |     counted_alloc(const counted_alloc<T>& /*a*/) {}
+      |     ^~~~~~~~~~~~~
+[13/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_eterm_match.cpp.o
+[14/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_eterm_pool.cpp.o
+[15/24] Linking CXX static library src/libeixx.a
+[16/24] Building CXX object test/CMakeFiles/test-perf.dir/test_perf.cpp.o
+[17/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_eterm.cpp.o
+[18/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_node.cpp.o
+[19/24] Building CXX object test/CMakeFiles/test-eterm.dir/test_mailbox.cpp.o
+[20/24] Linking CXX executable test/test-perf
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the '-flto' option documentation for more information
+[21/24] Linking CXX executable src/test-node
+lto-wrapper: warning: using serial compilation of 7 LTRANS jobs
+lto-wrapper: note: see the '-flto' option documentation for more information
+[22/24] Building CXX object test/CMakeFiles/test-connect.dir/test_async_queue.cpp.o
+[23/24] Linking CXX executable test/test-connect
+lto-wrapper: warning: using serial compilation of 10 LTRANS jobs
+lto-wrapper: note: see the '-flto' option documentation for more information
+[24/24] Linking CXX executable test/test-eterm
+lto-wrapper: warning: using serial compilation of 22 LTRANS jobs
+lto-wrapper: note: see the '-flto' option documentation for more information

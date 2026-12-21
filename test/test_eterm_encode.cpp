@@ -46,7 +46,7 @@ BOOST_AUTO_TEST_CASE( test_encode_atom )
 {
     eterm a(atom("abc"));
     string s(a.encode(0));
-    const uint8_t expect[] = {131,119,0,3,97,98,99};
+    const uint8_t expect[] = {131,119,3,97,98,99};
     BOOST_CHECK(s.equal(expect));
     uintptr_t idx = 1;  // skipping the magic byte
     atom t1((const char*)expect, idx, sizeof(expect));
@@ -54,13 +54,13 @@ BOOST_AUTO_TEST_CASE( test_encode_atom )
     BOOST_CHECK_EQUAL("abc", eterm(t1).to_string());
 
     const uint8_t expect2[] = {131,119,2,209,132};
-    eterm a2(atom("abc"));
+    eterm a2(atom("ф"));
     string s2(a2.encode(0));
     BOOST_CHECK(s2.equal(expect2));
     idx = 1;  // skipping the magic byte
     atom t2((const char*)expect2, idx, sizeof(expect2));
     BOOST_CHECK_EQUAL(2ul, t2.size());
-    BOOST_CHECK_EQUAL("ф", eterm(t2).to_string());
+    BOOST_CHECK_EQUAL("'ф'", eterm(t2).to_string());
 }
 
 BOOST_AUTO_TEST_CASE( test_encode_binary )
@@ -192,7 +192,8 @@ BOOST_AUTO_TEST_CASE( test_encode_port )
     string s(t.encode(0));
     //std::cout << s.to_binary_string() << std::endl;
     const uint8_t expect[] =
-        {131,102,ERL_ATOM_UTF8_EXT,0,9,116,101,115,116,64,104,111,115,116,0,0,0,1,0};
+        {131,ERL_NEW_PORT_EXT,ERL_ATOM_UTF8_EXT,0,9,116,101,115,116,64,104,111,115,116,
+         0,0,0,1,0,0,0,0};
     BOOST_CHECK(s.equal(expect));
     uintptr_t idx = 1;  // skipping the magic byte
     eterm t1((const char*)expect, idx, sizeof(expect));
@@ -242,14 +243,14 @@ BOOST_AUTO_TEST_CASE( test_encode_tuple )
     eterm t(tup);
     string s(t.encode(0));
     //std::cout << s.to_binary_string() << std::endl;
-    const uint8_t expect[] = {131,104,5,ERL_ATOM_UTF8_EXT,0,3,97,98,99,107,0,2,101,102,97,1,
-                              104,4,ERL_ATOM_UTF8_EXT,0,1,97,107,0,2,120,120,70,64,94,198,102,
+    const uint8_t expect[] = {131,104,5,ERL_SMALL_ATOM_UTF8_EXT,1,98,107,0,2,101,102,97,1,
+                              104,4,ERL_SMALL_ATOM_UTF8_EXT,1,97,107,0,2,120,120,70,64,94,198,102,
                               102,102,102,102,97,5,107,0,2,103,104};
     BOOST_CHECK(s.equal(expect));
     uintptr_t idx = 1;  // skipping the magic byte
     tuple t1((const char*)expect, idx, sizeof(expect));
     BOOST_CHECK_EQUAL(5ul, t1.size());
-    BOOST_CHECK_EQUAL("{abc,\"ef\",1,{a,\"xx\",123.1,5},\"gh\"}", eterm(t1).to_string());
+    BOOST_CHECK_EQUAL("{b,\"ef\",1,{a,\"xx\",123.1,5},\"gh\"}", eterm(t1).to_string());
 }
 
 BOOST_AUTO_TEST_CASE( test_encode_trace )
@@ -276,12 +277,13 @@ BOOST_AUTO_TEST_CASE( test_encode_trace )
 BOOST_AUTO_TEST_CASE( test_encode_rpc )
 {
     static const unsigned char s_expected[] = {
-        131,104,2,88,118,0,14,69,67,71,46,72,49,46,48,48,49,64,102,49,54,0,0,0,1,0,
-        0,0,0,0,0,0,0,104,5,118,0,4,99,97,108,108,118,0,7,101,99,103,95,97,112,105,
-        118,0,11,114,101,103,95,112,114,111,99,101,115,115,108,0,0,0,5,118,0,3,69,
-        67,71,118,0,10,69,67,71,46,72,49,46,48,48,49,88,118,0,14,69,67,71,46,72,49,
-        46,48,48,49,64,102,49,54,0,0,0,1,0,0,0,0,0,0,0,0,107,0,12,101,120,97,109,
-        112,108,101,95,99,111,114,101,98,0,0,7,208,106,118,0,4,117,115,101,114
+        131,104,2,88,118,0,14,69,67,71,46,72,49,46,48,48,49,64,102,49,54,0,0,0,1,
+        0,0,0,0,0,0,0,0,104,5,119,4,99,97,108,108,119,7,101,99,103,95,97,112,
+        105,119,11,114,101,103,95,112,114,111,99,101,115,115,108,0,0,0,5,119,3,
+        69,67,71,119,10,69,67,71,46,72,49,46,48,48,49,88,118,0,14,69,67,71,46,72,
+        49,46,48,48,49,64,102,49,54,0,0,0,1,0,0,0,0,0,0,0,0,107,0,12,101,120,97,
+        109,112,108,101,95,99,111,114,101,98,0,0,7,208,106,119,4,117,115,101,
+        114
     };
 
     epid l_pid("ECG.H1.001@f16", 1, 0, 0);

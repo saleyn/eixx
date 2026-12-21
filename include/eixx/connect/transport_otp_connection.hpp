@@ -248,7 +248,9 @@ protected:
             }
             auto pthis = this->shared_from_this();
             async_write(buffers, boost::asio::transfer_all(), 
-                [pthis](auto& ec, std::size_t) { pthis->handle_write(ec); });
+                [pthis](const boost::system::error_code& ec, std::size_t) {
+                    pthis->handle_write(ec);
+                });
         }
     }
 
@@ -342,7 +344,9 @@ protected:
         async_read(
             buffers,
             boost::asio::transfer_at_least(s_header_size),
-            [pthis](auto& ec, auto bytes) { pthis->handle_read(ec, bytes); }
+            [pthis](const boost::system::error_code& ec, std::size_t bytes) {
+                pthis->handle_read(ec, bytes);
+            }
         );
     }
 

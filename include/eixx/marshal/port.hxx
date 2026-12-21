@@ -114,9 +114,10 @@ void port<Alloc>::encode(char* buf, uintptr_t& idx, [[maybe_unused]] size_t size
         put64be(s, id());
         put32be(s, l_cre);
     } else {
-#elif defined(ERL_NEW_PORT_EXT)
+#endif
+#if defined(ERL_NEW_PORT_EXT)
         *s0 = ERL_NEW_PORT_EXT;
-        put32be(s, id() & 0x0fffffff /* 28 bits */);  
+        put32be(s, id() & 0x0fffffff /* 28 bits */);
         put32be(s, l_cre);
 #else
         *s0 = ERL_PORT_EXT;

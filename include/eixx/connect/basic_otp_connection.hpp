@@ -94,7 +94,7 @@ private:
             return;
         m_reconnect_timer.expires_from_now(boost::posix_time::seconds(m_reconnect_secs));
         auto pthis = this->shared_from_this();
-        m_reconnect_timer.async_wait([pthis](auto& ec) {
+        m_reconnect_timer.async_wait([pthis](const boost::system::error_code& ec) {
             pthis->timer_reconnect(ec);
         });
     }
