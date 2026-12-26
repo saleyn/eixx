@@ -406,7 +406,7 @@ namespace marshal {
                         else if (p < end)
                             throw err_format_exception("Invalid byte delimiter in binary", p);
                     }
-                    auto begin = &v2[0];
+                    auto begin = v2.data();
                     ret = eterm<Alloc>(binary<Alloc>(begin, v2.size(), alloc));
                     *fmt = end + 2;
                 }
