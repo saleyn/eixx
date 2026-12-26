@@ -26,9 +26,9 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _IMPL_VAR_HPP_
-#define _IMPL_VAR_HPP_
+#pragma once
 
+#include <cassert>
 #include <string>
 #include <eixx/eterm_exception.hpp>
 #include <eixx/marshal/am.hpp>
@@ -140,7 +140,7 @@ public:
     }
 };
 
-BOOST_STATIC_ASSERT(sizeof(var) == 8);
+static_assert(sizeof(var) == 8);
 
 } // namespace marshal
 } // namespace eixx
@@ -152,4 +152,3 @@ namespace std {
     }
 } // namespace std
 
-#endif

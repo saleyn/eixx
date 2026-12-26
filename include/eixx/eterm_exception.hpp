@@ -25,9 +25,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-
-#ifndef _EIXX_EXCEPTION_HPP_
-#define _EIXX_EXCEPTION_HPP_
+#pragma once
 
 #include <exception>
 #include <sstream>
@@ -223,5 +221,3 @@ public:
 };
 
 } // namespace eixx
-
-#endif // _EIXX_EXCEPTION_HPP_

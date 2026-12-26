@@ -26,9 +26,10 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_TRANSPORT_OTP_CONNECTION_TCP_HPP_
-#define _EIXX_TRANSPORT_OTP_CONNECTION_TCP_HPP_
+#pragma once
 
+#include <cassert>
+#include <vector>
 #include <eixx/connect/transport_otp_connection.hpp>
 #include <ei.h>
 
@@ -48,22 +49,32 @@ class tcp_connection
 {
 public:
     typedef connection<Handler, Alloc> base_t;
+    /// Endpoint type of the TCP transport backend.
+    using tcp_endpoint_t =
+      typename ::eixx::transport::backend_t::tcp_stream::endpoint;
 
-    tcp_connection(boost::asio::io_service& a_svc, Handler* a_h, const Alloc& a_alloc)
+    tcp_connection(::eixx::transport::io_context& a_svc, Handler* a_h, const Alloc& a_alloc)
         : connection<Handler, Alloc>(TCP, a_svc, a_h, a_alloc)
-        , m_socket(a_svc)
+        , m_stream(a_svc)
         , m_resolver(a_svc)
         , m_state(CS_INIT)
     {}
 
-    /// Get the socket associated with the connection.
-    boost::asio::ip::tcp::socket& socket() { return m_socket; }
+    ::eixx::transport::task<std::size_t>
+    stream_read_at_least(std::span<std::byte> a_buf, std::size_t a_min) override {
+      return m_stream.read_at_least_co(a_buf, a_min);
+    }
 
-    void stop(const boost::system::error_code& e) {
+    ::eixx::transport::task<std::size_t>
+    stream_write_all(std::deque<std::span<const std::byte>> a_bufs) override {
+      return m_stream.write_all_co(std::move(a_bufs));
+    }
+
+    void stop(const std::error_code& e) {
         if (this->handler()->verbose() >= VERBOSE_TRACE)
             std::cout << "Calling connection_tcp::stop(" << e.message() << ')' << std::endl;
-        boost::system::error_code ec;
-        m_socket.close(ec);
+        std::error_code ec;
+        m_stream.close(ec);
         m_state = CS_INIT;
         base_t::stop(e);
     }
@@ -75,11 +86,7 @@ public:
     }
 
     int native_socket() {
-#if BOOST_VERSION >= 104700
-        return m_socket.native_handle();
-#else
-        return m_socket.native();
-#endif
+        return m_stream.native_handle();
     }
 
     uint64_t remote_flags() const { return m_remote_flags; }
@@ -102,9 +109,12 @@ private:
     };
 
     /// Socket for the connection.
-    boost::asio::ip::tcp::socket    m_socket;
-    boost::asio::ip::tcp::resolver  m_resolver;
-    boost::asio::ip::tcp::endpoint  m_peer_endpoint;
+    ::eixx::transport::backend_t::tcp_stream m_stream;
+    ::eixx::transport::backend_t::tcp_resolver m_resolver;
+    tcp_endpoint_t             m_peer_endpoint;
+    // Endpoints from the last resolve. Copied out of the resolver results,
+    // which do not outlive the handler, so the connect attempts can index them.
+    std::vector<tcp_endpoint_t> m_endpoints;
     connect_state                   m_state;  // Async connection state
 
     size_t       m_expect_size;
@@ -122,9 +132,9 @@ private:
     /// @throws std::runtime_error
     void connect(uint32_t a_this_creation, atom a_this_node, atom a_remote_nodename, atom a_cookie);
 
-    boost::shared_ptr<tcp_connection<Handler, Alloc> > shared_from_this() {
-        boost::shared_ptr<connection<Handler, Alloc> > p = base_t::shared_from_this();
-        return boost::reinterpret_pointer_cast<tcp_connection<Handler, Alloc> >(p);
+    std::shared_ptr<tcp_connection<Handler, Alloc> > shared_from_this() {
+        std::shared_ptr<connection<Handler, Alloc> > p = base_t::shared_from_this();
+        return std::static_pointer_cast<tcp_connection<Handler, Alloc> >(p);
     }
 
     /// Set the socket to non-blocking mode and issue on_connect() callback.
@@ -139,7 +149,7 @@ private:
 #ifndef NDEBUG
         auto n = s.find('@');
 #endif
-        BOOST_ASSERT(n != std::string::npos);
+        assert(n != std::string::npos);
         return s.substr(0, s.find('@'));
     }
     std::string remote_hostname() const {
@@ -147,36 +157,12 @@ private:
 #ifndef NDEBUG
         auto n = s.find('@');
 #endif
-        BOOST_ASSERT(n != std::string::npos);
+        assert(n != std::string::npos);
         return s.substr(s.find('@')+1);
     }
 
-    void handle_resolve(
-        const boost::system::error_code& err, 
-        boost::asio::ip::tcp::resolver::iterator ep_iterator);
-    void handle_epmd_connect(
-        const boost::system::error_code& err,
-        boost::asio::ip::tcp::resolver::iterator ep_iterator);
-    void handle_epmd_write(const boost::system::error_code& err);
-    void handle_epmd_read_header(
-        const boost::system::error_code& err, size_t bytes_transferred);
-    void handle_epmd_read_body(
-        const boost::system::error_code& err, size_t bytes_transferred);
-    void handle_connect(const boost::system::error_code& err);
-    void handle_write_name(const boost::system::error_code& err);
-    void handle_read_status_header(
-        const boost::system::error_code& err, size_t bytes_transferred);
-    void handle_read_status_body(
-        const boost::system::error_code& err, size_t bytes_transferred);
-    void handle_read_challenge_header(
-        const boost::system::error_code& err, size_t bytes_transferred);
-    void handle_read_challenge_body(
-        const boost::system::error_code& err, size_t bytes_transferred);
-    void handle_write_challenge_reply(const boost::system::error_code& err);
-    void handle_read_challenge_ack_header(
-        const boost::system::error_code& err, size_t bytes_transferred);
-    void handle_read_challenge_ack_body(
-        const boost::system::error_code& err, size_t bytes_transferred);
+    /// Runs the connection handshake. connect() starts it.
+    ::eixx::transport::task<void> handshake(std::string a_host, std::string a_epmd_port);
 
     uint32_t gen_challenge(void);
     void     gen_digest(unsigned challenge, const char cookie[], uint8_t digest[16]);
@@ -190,6 +176,4 @@ private:
 // connection_tcp implementation
 //------------------------------------------------------------------------------
 #include <eixx/connect/transport_otp_connection_tcp.hxx>
-
-#endif // _EIXX_TRANSPORT_OTP_CONNECTION_TCP_HPP_
 

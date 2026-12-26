@@ -17,47 +17,37 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_HASHTABLE_HPP_
-#define _EIXX_HASHTABLE_HPP_
+#pragma once
 
+#include <cassert>
 #include <eixx/util/sync.hpp>
 
-#if defined(__GXX_EXPERIMENTAL_CXX0X__) || __cplusplus >= 201103L
 #include <unordered_map>
-#else
-#include <boost/unordered_map.hpp>
-#endif
 
 namespace eixx {
 namespace detail {
 
-namespace src = 
-    #if defined(__GXX_EXPERIMENTAL_CXX0X__) || __cplusplus >= 201103L
-    std;
-    #else
-    boost;
-    #endif
 
 /// Hash map class
 template <typename K, typename V, typename Hash>
-struct hash_map_base : public src::unordered_map<K, V, Hash>
+struct hash_map_base : public std::unordered_map<K, V, Hash>
 {
     hash_map_base() {}
-    hash_map_base(size_t n): src::unordered_map<K,V,Hash>(n)
+    hash_map_base(size_t n): std::unordered_map<K,V,Hash>(n)
     {}
-    hash_map_base(size_t n, const Hash& h): src::unordered_map<K,V,Hash>(n, h)
+    hash_map_base(size_t n, const Hash& h): std::unordered_map<K,V,Hash>(n, h)
     {}
 };
 
 /// Hash functor implemention hsieh hashing algorithm
 // See http://www.azillionmonkeys.com/qed/hash.html
-// Copyright 2004-2008 (c) by Paul Hsieh 
+// Copyright 2004-2008 (c) by Paul Hsieh
 struct hsieh_hash_fun {
     static uint16_t get16bits(const char* d) { return *(const uint16_t *)d; }
 
     size_t operator()(const char* data) const {
         size_t len = strlen(data);
-        BOOST_ASSERT(len <= UINT32_MAX);
+        assert(len <= UINT32_MAX);
         uint32_t hash = (uint32_t)len, tmp;
         int rem;
 
@@ -108,6 +98,3 @@ struct hsieh_hash_fun {
 typedef detail::hash_map_base<const char*, size_t, detail::hsieh_hash_fun> char_int_hash_map;
 
 } // namespace eixx
-
-#endif // _EIXX_HASHTABLE_HPP_
-

@@ -29,7 +29,6 @@ limitations under the License.
 #pragma once
 
 #include <list>
-#include <boost/static_assert.hpp>
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/marshal/visit_encode_size.hpp>
 #include <initializer_list>
@@ -85,10 +84,10 @@ private:
     }
 
     header_t* header() {
-        BOOST_ASSERT(m_blob); return reinterpret_cast<header_t*>(m_blob->data());
+        assert(m_blob); return reinterpret_cast<header_t*>(m_blob->data());
     }
     const header_t* header() const {
-        BOOST_ASSERT(m_blob); return reinterpret_cast<const header_t*>(m_blob->data());
+        assert(m_blob); return reinterpret_cast<const header_t*>(m_blob->data());
     }
     const cons_t* head() const    { return header()->head; }
     cons_t*       head()          { return header()->head; }
@@ -166,7 +165,7 @@ public:
     }
 
     list(const list<Alloc>& a) : base_t(a.get_allocator()), m_blob(a.m_blob) {
-        BOOST_ASSERT(a.initialized());
+        assert(a.initialized());
         if (m_blob) m_blob->inc_rc();
     } 
 
@@ -233,7 +232,7 @@ public:
     list<Alloc> tail(size_t idx) const;
 
     list<Alloc>& operator= (const list<Alloc>& rhs) {
-        BOOST_ASSERT(rhs.initialized());
+        assert(rhs.initialized());
         release();
         m_blob = rhs.m_blob;
         if (m_blob) m_blob->inc_rc();
@@ -265,7 +264,7 @@ public:
             return 1;
         size_t result = 5 + 1 /* 1 byte for ERL_NIL_EXT */;
         const header_t* hd = header();
-        BOOST_ASSERT(hd->initialized);
+        assert(hd->initialized);
         for (const cons_t* it=hd->head; it != NULL; it = it->next) {
             visit_eterm_encode_size_calc<Alloc> visitor;
             result += visitor.apply_visitor(it->node);
@@ -379,10 +378,10 @@ public:
     const iterator& operator++() const  { cursor = cursor->next; return *this; }
     const iterator  operator++(int)const{ iterator it(cursor); cursor = cursor->next; return it; }
     iterator        operator++(int)     { iterator it(cursor); cursor = cursor->next; return it; }
-    const eterm<Alloc>& operator*()  const { BOOST_ASSERT(cursor); return cursor->node; }
-    eterm<Alloc>&   operator*()         { BOOST_ASSERT(cursor); return cursor->node; }
-    eterm<Alloc>*   operator->()        { BOOST_ASSERT(cursor); return &cursor->node; }
-    const eterm<Alloc>* operator->() const { BOOST_ASSERT(cursor); return &cursor->node; }
+    const eterm<Alloc>& operator*()  const { assert(cursor); return cursor->node; }
+    eterm<Alloc>&   operator*()         { assert(cursor); return cursor->node; }
+    eterm<Alloc>*   operator->()        { assert(cursor); return &cursor->node; }
+    const eterm<Alloc>* operator->() const { assert(cursor); return &cursor->node; }
     bool            operator==(const iterator& rhs) const { return cursor == rhs.cursor; }
     bool            operator!=(const iterator& rhs) const { return cursor != rhs.cursor; }
 };

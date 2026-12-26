@@ -26,8 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _IMPL_VARBIND_HPP_
-#define _IMPL_VARBIND_HPP_
+#pragma once
 
 #include <string>
 #include <ostream>
@@ -206,4 +205,3 @@ namespace std {
 
 } // namespace std
 
-#endif

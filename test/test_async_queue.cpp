@@ -26,14 +26,15 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#define BOOST_TEST_MODULE test_async_queue
 
 //#define BOOST_ASIO_ENABLE_HANDLER_TRACKING
 
+#include <iostream>
 #include <atomic>
 #include <thread>
-#include <boost/test/included/unit_test.hpp>
-#include <boost/thread.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <thread>
+#include <vector>
 #include <eixx/util/async_queue.hpp>
 #include <eixx/connect/test_helper.hpp>
 
@@ -41,28 +42,28 @@ using namespace eixx::util;
 
 int b, n, i;
 
-BOOST_AUTO_TEST_CASE( test_async_queue )
+TEST_CASE("test_async_queue")
 {
-    boost::asio::io_service io;
+    ::eixx::transport::io_context io;
 
     std::shared_ptr<async_queue<int>> q(new async_queue<int>(io));
 
     bool res = q->async_dequeue(
-        [](int& /*a*/, const boost::system::error_code& /*ec*/) {
+        [](int& /*a*/, const std::error_code& /*ec*/) {
             throw std::exception(); // This handler is never called
             return false;
         },
         std::chrono::milliseconds(0));
 
-    BOOST_REQUIRE(res); // Returns true because there was no async dispatch
+    REQUIRE(res); // Returns true because there was no async dispatch
 
     for (i = 10; i < 13; i++)
-        BOOST_REQUIRE(q->enqueue(i));
+        REQUIRE(q->enqueue(i));
 
     for (int j = 10; j < 13; j++) {
-        BOOST_REQUIRE(q->async_dequeue(
-            [j](int& a, const boost::system::error_code& /*ec*/) {
-                BOOST_REQUIRE_EQUAL(j, a);
+        REQUIRE(q->async_dequeue(
+            [j](int& a, const std::error_code& /*ec*/) {
+                REQUIRE((j) == (a));
                 return true;
             },
             std::chrono::milliseconds(0)));
@@ -70,24 +71,24 @@ BOOST_AUTO_TEST_CASE( test_async_queue )
 
     b = 15;
     bool r = q->async_dequeue(
-        [](int& a, const boost::system::error_code& /*ec*/) {
-            BOOST_REQUIRE_EQUAL(b++, a);
+        [](int& a, const std::error_code& /*ec*/) {
+            REQUIRE((b++) == (a));
             n++;
             return true;
         }, 3);
-    BOOST_REQUIRE(!r);
+    REQUIRE(!r);
 
     i = 15;
 
-    BOOST_REQUIRE(q->enqueue(i++));
-    BOOST_REQUIRE(q->enqueue(i++));
-    BOOST_REQUIRE(q->enqueue(i++));
+    REQUIRE(q->enqueue(i++));
+    REQUIRE(q->enqueue(i++));
+    REQUIRE(q->enqueue(i++));
 
     io.run();
 
-    BOOST_REQUIRE_EQUAL(3,  n);
-    BOOST_REQUIRE_EQUAL(18, i);
-    BOOST_REQUIRE_EQUAL(18, b);
+    REQUIRE((3) == (n));
+    REQUIRE((18) == (i));
+    REQUIRE((18) == (b));
 }
 
 namespace {
@@ -115,21 +116,21 @@ void producer(async_queue<int>& q, int id)
     done = ++done_producer_count == producer_thread_count;
 }
 
-BOOST_AUTO_TEST_CASE( test_async_queue_concurrent )
+TEST_CASE("test_async_queue_concurrent")
 {
-    boost::asio::io_service io;
+    ::eixx::transport::io_context io;
 
-    boost::shared_ptr<async_queue<int>> q(new async_queue<int>(io, 128));
+    std::shared_ptr<async_queue<int>> q(new async_queue<int>(io, 128));
 
-    boost::thread_group producer_threads;
+    std::vector<std::thread> producer_threads;
 
     for (int idx = 0; idx < producer_thread_count; ++idx)
-        producer_threads.create_thread(
+        producer_threads.emplace_back(
             [&q, idx] () { producer(*q, idx+1); }
         );
 
     while(q->async_dequeue(
-        [] (int& /*v*/, const boost::system::error_code& ec) {
+        [] (int& /*v*/, const std::error_code& ec) {
             if (!ec)
                 ++consumer_count;
             return !(done && consumer_count >= producer_count);
@@ -138,9 +139,10 @@ BOOST_AUTO_TEST_CASE( test_async_queue_concurrent )
         -1));
 
     io.run();
-    io.reset();
+    io.restart();
 
-    producer_threads.join_all();
+    for (auto& t : producer_threads)
+        t.join();
 
     if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG) {
         std::cout << "Produced " << producer_count << " objects." << std::endl;
@@ -150,15 +152,15 @@ BOOST_AUTO_TEST_CASE( test_async_queue_concurrent )
     bool abort = false;
 
     auto r = q->async_dequeue(
-        [&abort] (int& /*v*/, const boost::system::error_code& /*ec*/) { return !abort; },
+        [&abort] (int& /*v*/, const std::error_code& /*ec*/) { return !abort; },
         std::chrono::milliseconds(8000),
         -1);
 
-    BOOST_REQUIRE(!r);
+    REQUIRE(!r);
 
-    boost::asio::system_timer t(io);
-    t.expires_from_now(std::chrono::milliseconds(1));
-    t.async_wait([&q, &abort](const boost::system::error_code& /*e*/) {
+    ::eixx::transport::timer_t t(io);
+    t.expires_after(std::chrono::milliseconds(1));
+    t.async_wait([&q, &abort](const std::error_code& /*e*/) {
         q->cancel();
         abort = true;
         if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG)
@@ -171,3 +173,55 @@ BOOST_AUTO_TEST_CASE( test_async_queue_concurrent )
         std::cout << "Done!" << std::endl;
 }
 
+
+// A stalled consumer: producers keep enqueueing while nothing dequeues. Every
+// element must still come out, in order, once the consumer resumes.
+TEST_CASE("test_async_queue_stalled_consumer")
+{
+    ::eixx::transport::io_context io;
+
+    async_queue<int> q(io, 16);
+
+    const int count = 500000;
+    for (int i = 0; i < count; ++i)
+        REQUIRE(q.enqueue(i));
+
+    int v = -1;
+    for (int i = 0; i < count; ++i) {
+        REQUIRE(q.dequeue(v));
+        REQUIRE((v) == (i));
+    }
+
+    CHECK(!q.dequeue(v));
+}
+
+// Items moved into the pending batch must come out in order, whichever call
+// takes them: dequeue(), the async handler, or the next dequeue().
+TEST_CASE("test_async_queue_pending_batch_keeps_order")
+{
+    ::eixx::transport::io_context io;
+
+    async_queue<int> q(io, 16);
+    for (int i = 0; i < 40; ++i)
+        REQUIRE(q.enqueue(i));
+
+    int v = -1;
+    REQUIRE(q.dequeue(v));
+    CHECK(v == 0);
+
+    // The batch refilled with 1..15 is pending. The handler takes 1.
+    bool handled = false;
+    q.async_dequeue([&handled](int& a, const std::error_code& ec) {
+        handled = true;
+        CHECK(!ec);
+        CHECK(a == 1);
+        return false;
+    }, std::chrono::milliseconds(-1));
+    CHECK(handled);
+
+    for (int i = 2; i < 40; ++i) {
+        REQUIRE(q.dequeue(v));
+        REQUIRE(v == i);
+    }
+    CHECK(!q.dequeue(v));
+}

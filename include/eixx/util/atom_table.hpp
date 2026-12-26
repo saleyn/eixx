@@ -31,7 +31,7 @@ limitations under the License.
 
 #include <string>
 #include <vector>
-#include <boost/assert.hpp>
+#include <cassert>
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/marshal/endian.hpp>
 #include <eixx/marshal/string.hpp>
@@ -114,7 +114,7 @@ namespace util {
 
         /// Lookup an atom in the atom table by index.
         const String& operator[] (size_t n) const {
-            BOOST_ASSERT((size_t)n < m_atoms.size());
+            assert((size_t)n < m_atoms.size());
             return m_atoms[n];
         }
 

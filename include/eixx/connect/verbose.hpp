@@ -8,8 +8,7 @@
 // Created: 2010-09-20
 //----------------------------------------------------------------------------
 
-#ifndef _EIXX_VERBOSE_HPP_
-#define _EIXX_VERBOSE_HPP_
+#pragma once
 
 namespace eixx {
 
@@ -35,6 +34,4 @@ enum verbose_type {
 
 } // namespace connect
 } // namespace eixx
-
-#endif // _EIXX_VERBOSE_HPP_
 

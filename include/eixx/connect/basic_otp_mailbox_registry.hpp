@@ -27,8 +27,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_BASIC_OTP_MAILBOX_REGISTRTY_HPP_
-#define _EIXX_BASIC_OTP_MAILBOX_REGISTRTY_HPP_
+#pragma once
 
 #include <eixx/marshal/eterm.hpp>
 #include <eixx/connect/basic_otp_mailbox.hpp>
@@ -67,7 +66,7 @@ public:
     }
 
     mailbox_ptr create_mailbox(
-        const atom& a_name = atom(), boost::asio::io_service* a_svc=NULL);
+        const atom& a_name = atom(), ::eixx::transport::io_context* a_svc=NULL);
 
     void clear();
 
@@ -120,4 +119,3 @@ public:
 
 #include <eixx/connect/basic_otp_mailbox_registry.hxx>
 
-#endif // _EIXX_BASIC_OTP_MAILBOX_REGISTRTY_HPP_

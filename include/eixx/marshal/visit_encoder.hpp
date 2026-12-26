@@ -25,9 +25,9 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _IMPL_VISIT_ENCODER_HPP_
-#define _IMPL_VISIT_ENCODER_HPP_
+#pragma once
 
+#include <cassert>
 #include <eixx/marshal/visit.hpp>
 
 namespace eixx {
@@ -43,15 +43,15 @@ public:
     {}
 
     void operator() (bool a) const {
-        BOOST_ASSERT(idx <= INT_MAX);
+        assert(idx <= INT_MAX);
         ei_encode_boolean(buf, (int*)&idx, a);
     }
     void operator() (long a) const {
-        BOOST_ASSERT(idx <= INT_MAX);
+        assert(idx <= INT_MAX);
         ei_encode_longlong(buf, (int*)&idx, a);
     }
     void operator() (double a) const {
-        BOOST_ASSERT(idx <= INT_MAX);
+        assert(idx <= INT_MAX);
         ei_encode_double(buf, (int*)&idx, a);
     }
 
@@ -62,4 +62,3 @@ public:
 } // namespace marshal
 } // namespace eixx
 
-#endif // _IMPL_VISIT_ENCODER_HPP_

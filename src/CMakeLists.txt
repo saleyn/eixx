@@ -29,7 +29,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES VERSION ${PROJECT_VERSION})
 
 if (NOT EIXX_MARSHAL_ONLY)
   add_executable(test-node test_node.cpp)
-  target_link_libraries(${PROJECT_NAME} ${Boost_LIBRARIES})
   target_link_libraries(test-node eixx pthread)
 endif()
 

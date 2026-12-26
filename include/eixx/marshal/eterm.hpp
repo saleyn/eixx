@@ -26,9 +26,9 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_MARSHAL_ETERM_HPP_
-#define _EIXX_MARSHAL_ETERM_HPP_
+#pragma once
 
+#include <cassert>
 #include <type_traits>
 
 #include <initializer_list>
@@ -156,7 +156,7 @@ public:
         // 16 bytes and for compound types it means copying
         // the same 16 bytes and in some cases
         // incrementing compound type's reference count.
-        // This approach was tested against boost::variant<> and was found
+        // This approach was tested against a variant type and was found
         // to be several times more efficient.
 
         vartype(int     x)  : i(x) {}
@@ -672,7 +672,7 @@ public:
                 std::stringstream s; s << "Undefined term_type (" << m_type << ')';
                 throw err_invalid_term(s.str());
             }
-            BOOST_STATIC_ASSERT(MAX_ETERM_TYPE == 14);
+            static_assert(MAX_ETERM_TYPE == 14);
         }
     }
 };
@@ -693,4 +693,3 @@ namespace std {
 
 #include <eixx/marshal/eterm.hxx>
 
-#endif

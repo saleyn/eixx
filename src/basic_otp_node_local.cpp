@@ -17,13 +17,12 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#include <boost/version.hpp>
 
 #include <fstream>
 #include <sstream>
-#include <boost/asio.hpp>
-#include <boost/filesystem/path.hpp>
+#include <filesystem>
 #include <eixx/connect/basic_otp_node_local.hpp>
+#include <eixx/util/host_lookup.hpp>
 #include <ei.h>
 
 namespace eixx {
@@ -35,11 +34,7 @@ namespace {
         if (home) {
             std::stringstream s;
             s   << home
-                #if BOOST_VERSION >= 104600
-                << boost::filesystem::path("/").make_preferred().native()
-                #else
-                << boost::filesystem2::slash<std::string>::value
-                #endif
+                << std::filesystem::path("/").make_preferred().native()
                 << ".erlang.cookie";
             std::ifstream file(s.str().c_str());
             if (! file.fail()) {
@@ -58,7 +53,7 @@ namespace {
 } // namespace
 
 atom        basic_otp_node_local::s_default_cookie = get_default_cookie();
-std::string basic_otp_node_local::s_localhost      = boost::asio::ip::host_name();
+std::string basic_otp_node_local::s_localhost      = util::local_host_name();
 
 basic_otp_node_local::basic_otp_node_local(
     const std::string& a_nodename, const std::string& a_cookie)
@@ -85,12 +80,11 @@ void basic_otp_node_local::set_nodename(
     }
 
     std::string short_hostname;
-    boost::system::error_code ec;
-    boost::asio::ip::address::from_string( m_hostname, ec );
+    const bool l_is_ip = util::is_ip_literal(m_hostname);
     pos = m_hostname.find('.');
     std::stringstream str;
 
-    if(! ec) {
+    if (l_is_ip) {
         str << m_alivename << '@' << m_hostname;
         m_longname = m_alivename+'@'+m_hostname;
     } else if (pos != std::string::npos) {
@@ -98,23 +92,9 @@ void basic_otp_node_local::set_nodename(
         m_longname = m_alivename+'@'+m_hostname;
     } else {
         str << m_alivename << '@' << m_hostname;
-        try {
-            boost::asio::io_service svc;
-            boost::asio::ip::tcp::resolver resolver(svc);
-            boost::asio::ip::tcp::resolver::query query(m_hostname, "");
-            boost::asio::ip::tcp::resolver::iterator it;
-
-            for (it = resolver.resolve(query); it != boost::asio::ip::tcp::resolver::iterator(); ++it) {
-                std::string l_host_name = it->host_name();
-                if (l_host_name.find('.') != std::string::npos) {
-                    m_hostname = l_host_name;
-                    break;
-                }
-            }
-            m_longname = m_alivename+'@'+m_hostname;
-        } catch (std::exception& e) {
-            throw err_bad_argument(std::string("Can't resolve ") + m_hostname + ": " + e.what());
-        }
+        if (!util::host_resolves(m_hostname))
+            throw err_bad_argument(std::string("Can't resolve ") + m_hostname);
+        m_longname = m_alivename+'@'+m_hostname;
     }
 
     m_nodename = marshal::make_node_name(str.str());

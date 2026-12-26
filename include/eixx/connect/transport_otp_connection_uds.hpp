@@ -29,10 +29,12 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_TRANSPORT_OTP_CONNECTION_UDS_HPP_
-#define _EIXX_TRANSPORT_OTP_CONNECTION_UDS_HPP_
+#pragma once
 
 #include <eixx/connect/transport_otp_connection.hpp>
+#include <eixx/connect/transport/uds_config.hpp>
+
+#if EIXX_HAS_UDS
 
 namespace eixx {
 namespace connect {
@@ -50,62 +52,76 @@ class uds_connection
 public:
     typedef connection<Handler, Alloc> base_t;
 
-    uds_connection(boost::asio::io_service& a_svc, Handler* a_h, const Alloc& a_alloc)
+    uds_connection(::eixx::transport::io_context& a_svc, Handler* a_h, const Alloc& a_alloc)
         : connection<Handler, Alloc>(UDS, a_svc, a_h, a_alloc)
-        , m_socket(a_svc)
+        , m_stream(a_svc)
     {}
 
     /// Get the socket associated with the connection.
-    boost::asio::local::stream_protocol::socket& socket() { return m_socket; }
+    ::eixx::transport::task<std::size_t>
+    stream_read_at_least(std::span<std::byte> a_buf, std::size_t a_min) override {
+      return m_stream.read_at_least_co(a_buf, a_min);
+    }
 
+    ::eixx::transport::task<std::size_t>
+    stream_write_all(std::deque<std::span<const std::byte>> a_bufs) override {
+      return m_stream.write_all_co(std::move(a_bufs));
+    }
+
+    /// Called once the connect completes. A failure to set up the socket is
+    /// reported through on_connect_failure, as a failed connect is.
     void start() {
-#if BOOST_VERSION >= 104700
-        m_socket.non_blocking(true);
-#else
-        boost::asio::local::stream_protocol::socket::non_blocking_io nb(true);
-        m_socket.io_control(nb);
-#endif
+        std::error_code l_nb_ec;
+        m_stream.set_non_blocking(true, l_nb_ec);
+        if (l_nb_ec) {
+            this->handler()->on_connect_failure(this,
+                "Error setting up socket to: " + m_uds_filename
+                + ':' + l_nb_ec.message());
+            return;
+        }
         base_t::start();
     }
 
-    void stop() { m_socket.close(); base_t::stop(); }
+    void stop() { m_stream.close(); base_t::stop(); }
 
     std::string peer_address() const {
         return m_uds_filename;
     }
 
     int native_socket() {
-#if BOOST_VERSION >= 104700
-        return m_socket.native_handle();
-#else
-        return m_socket.native();
-#endif
+        return m_stream.native_handle();
     }
 
     uint64_t remote_flags() const { return 0; }
 
 private:
     /// Socket for the connection.
-    boost::asio::local::stream_protocol::socket m_socket;
+    ::eixx::transport::backend_t::uds_stream m_stream;
     std::string m_uds_filename;
 
-    /// @throws std::runtime_error
+    /// Starts an asynchronous connect. The node is notified through
+    /// on_connect_failure if the connect fails, and start() runs if it succeeds.
     void connect(uint32_t a_this_creation, atom a_this_node, atom a_remote_nodename, atom a_cookie)
     {
         base_t::connect(a_this_creation, a_this_node, a_remote_nodename, a_cookie);
 
-        boost::system::error_code err;
-        boost::asio::local::stream_protocol::endpoint endpoint(a_remote_nodename.to_string());
-        m_socket.connect(endpoint, err);
-        if (err)
-            THROW_RUNTIME_ERROR("Error connecting to: " << m_uds_filename 
-                << ':' << err.message());
+        auto endpoint = ::eixx::transport::backend_t::uds_stream::from_path(
+            a_remote_nodename.to_string());
         auto s = a_remote_nodename.to_string();
         auto n = s.find_last_of('/');
         if (n != std::string::npos) s.erase(n);
         this->m_remote_nodename = atom(s);
         m_uds_filename = a_remote_nodename.to_string();
-        this->start();
+
+        auto self = this->shared_from_this();
+        m_stream.async_connect(endpoint, [this, self](std::error_code a_ec) {
+            if (a_ec) {
+                this->handler()->on_connect_failure(this,
+                    "Error connecting to: " + m_uds_filename + ':' + a_ec.message());
+                return;
+            }
+            this->start();
+        });
     }
 
 };
@@ -117,4 +133,4 @@ private:
 } // namespace connect
 } // namespace eixx
 
-#endif // _EIXX_TRANSPORT_OTP_CONNECTION_UDS_HPP_
+#endif // EIXX_HAS_UDS

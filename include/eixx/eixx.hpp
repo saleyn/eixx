@@ -1,7 +1,7 @@
 //----------------------------------------------------------------------------
 /// \file  eixx.hpp
 //----------------------------------------------------------------------------
-/// \brief Main header that includes functionality of eixx. It must be 
+/// \brief Main header that includes functionality of eixx. It must be
 ///        preceeded by inclusion of one of the allocator headers
 ///        such as <eixx/alloc_std.hpp>.
 /// The library is largely inspired by the
@@ -44,14 +44,13 @@ limitations under the License.
  *   - Distributed node connectivity (included by connect.hpp or eixx.hpp)
  *   .
  */
-#ifndef _EIXX_HPP_
-#define _EIXX_HPP_
+#pragma once
 
 //-----------------------------------------------------------------------------
 // !!! Prior to including this header make sure to define eixx::allocator_t.
 // !!! Sample implementations are provided in
 // !!! eixx/alloc_std.hpp      - uses std::allocator<char>
-// !!! eixx/alloc_pool.hpp     - uses boost::pool_allocator<char>
+// !!! eixx/alloc_pool.hpp     - uses std::pmr pool resource (synchronized)
 // !!! eixx/alloc_pool_st.hpp  - same as previous, for single-threaded cases.
 //-----------------------------------------------------------------------------
 #ifndef EIXX_USE_ALLOCATOR
@@ -60,6 +59,3 @@ limitations under the License.
 
 #include <eixx/eterm.hpp>
 #include <eixx/connect.hpp>
-
-#endif // _EIXX_HPP_
-

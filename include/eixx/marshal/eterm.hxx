@@ -25,6 +25,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
+#include <cassert>
 #include <stdarg.h>
 #include <eixx/marshal/endian.hpp>
 #include <eixx/marshal/visit.hpp>
@@ -229,7 +230,7 @@ eterm<Alloc>::eterm(const char* a_buf, size_t a_size, const Alloc& a_alloc)
 template <class Alloc>
 void eterm<Alloc>::decode(const char* a_buf, uintptr_t& idx, size_t a_size, const Alloc& a_alloc)
 {
-    BOOST_ASSERT(idx <= INT_MAX);
+    assert(idx <= INT_MAX);
     if (static_cast<size_t>(idx) == a_size)
         throw err_decode_exception("Empty term", idx);
 
@@ -336,7 +337,7 @@ void eterm<Alloc>::decode(const char* a_buf, uintptr_t& idx, size_t a_size, cons
 template <typename Alloc>
 size_t eterm<Alloc>::encode_size(size_t a_header_size, bool a_with_version) const 
 {
-    BOOST_ASSERT(m_type != UNDEFINED);
+    assert(m_type != UNDEFINED);
     size_t n = visit_eterm_encode_size_calc<Alloc>().apply_visitor(*this);
     return a_header_size + n + (a_with_version ? 1 : 0);
 }
@@ -355,7 +356,7 @@ template <typename Alloc>
 void eterm<Alloc>::encode(char* a_buf, size_t size, 
     size_t a_header_size, bool a_with_version) const
 {
-    BOOST_ASSERT(size > 0);
+    assert(size > 0);
     size_t msg_sz = size - a_header_size;
     switch (a_header_size) {
         case 0:
@@ -377,12 +378,12 @@ void eterm<Alloc>::encode(char* a_buf, size_t size,
     }
     uintptr_t offset = a_header_size;
     if (a_with_version) {
-        BOOST_ASSERT(offset <= INT_MAX);
+        assert(offset <= INT_MAX);
         ei_encode_version(a_buf, (int*)&offset);
     }
     visit_eterm_encoder visitor(a_buf, offset, size);
     visitor.apply_visitor(*this);
-    BOOST_ASSERT((size_t)offset == size);
+    assert((size_t)offset == size);
 }
 
 template <class Alloc>

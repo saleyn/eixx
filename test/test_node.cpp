@@ -26,31 +26,16 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#include <eixx/util/async_wait_timeout.hpp>
-#include <boost/test/unit_test.hpp>
+#include <catch2/catch_test_macros.hpp>
 #include "test_alloc.hpp"
 #include <eixx/eixx.hpp>
+#include <eixx/util/host_lookup.hpp>
 
 using namespace eixx;
 
-BOOST_AUTO_TEST_CASE( test_node )
+TEST_CASE("test_node")
 {
-    std::string l_hostname("localhost"), l_resolved;
-    boost::asio::io_service svc;
-    boost::asio::ip::tcp::resolver resolver(svc);
-    boost::asio::ip::tcp::resolver::query query(l_hostname, "");
-    boost::asio::ip::tcp::resolver::iterator it;
-    bool l_same = false;
-    for (it = resolver.resolve(query); it != boost::asio::ip::tcp::resolver::iterator(); ++it) {
-        std::string l_host_name = it->host_name();
-        if (l_host_name.find('.') != std::string::npos) {
-            l_resolved = l_host_name;
-            break;
-        }
-        if (!l_same && l_host_name == it->host_name())
-            l_same = true;
-    }
+    std::string l_hostname("localhost");
 
-    BOOST_REQUIRE(l_same);
-    BOOST_REQUIRE_EQUAL(std::string(), l_resolved);
+    REQUIRE(eixx::util::host_resolves(l_hostname));
 }

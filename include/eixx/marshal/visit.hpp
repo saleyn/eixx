@@ -26,8 +26,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _IMPL_VISIT_HPP_
-#define _IMPL_VISIT_HPP_
+#pragma once
 
 #include <eixx/marshal/eterm.hpp>
 
@@ -76,4 +75,3 @@ struct static_visitor<Derived, void> {
 } // namespace marshal
 } // namespace eixx
 
-#endif // _IMPL_VISIT_HPP_

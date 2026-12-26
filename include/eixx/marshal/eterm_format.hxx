@@ -48,8 +48,6 @@ limitations under the License.
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/util/string_util.hpp>
 #include <eixx/eterm_exception.hpp>
-#include <boost/concept_check.hpp>
-//#include <boost/scope_exit.hpp>
 
 namespace eixx {
 namespace marshal {
@@ -201,7 +199,7 @@ namespace marshal {
                 dotp = true;
             else if (c == '#') {
                 long b = strtol(start, NULL, 10);
-                BOOST_ASSERT(b <= INT_MAX);
+                assert(b <= INT_MAX);
                 base  = (int)b;
                 start = p+1;
             } else

@@ -27,12 +27,10 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _IMPL_REF_HPP_
-#define _IMPL_REF_HPP_
+#pragma once
 
-#include <boost/static_assert.hpp>
-#include <boost/assert.hpp>
-#include <boost/iterator/iterator_concepts.hpp>
+#include <algorithm>
+#include <cassert>
 #include <eixx/marshal/atom.hpp>
 #include <eixx/marshal/config.hpp>
 #include <eixx/eterm_exception.hpp>
@@ -135,7 +133,7 @@ public:
         const Alloc& a_alloc = Alloc())
         : ref(node, ids, N, creation, a_alloc)
     {
-        BOOST_STATIC_ASSERT(N >= 3 && N <= 5);
+        static_assert(N >= 3 && N <= 5);
     }
 
     ref(const atom& node, uint32_t id0, uint32_t id1, uint32_t id2, uint32_t creation,
@@ -194,7 +192,7 @@ public:
      * @return the id number from the REF.
      */
     uint32_t id(uint32_t index) const {
-        BOOST_ASSERT(index < len());
+        assert(index < len());
         return ids()[index];
     }
 
@@ -216,8 +214,17 @@ public:
      */
     uint32_t creation() const { return m_blob ? m_blob->data()->creation : 0; }
 
+    /// Compares the fields that make up the reference. A byte-wise compare of
+    /// the blob is not used: it also reads padding and unused id slots, which
+    /// hold indeterminate values.
     bool operator==(const ref<Alloc>& t) const {
-        return ::memcmp(m_blob->data(), t.m_blob->data(), sizeof(ref_blob)) == 0;
+        if (!m_blob || !t.m_blob)
+            return m_blob == t.m_blob;
+        const ref_blob* l = m_blob->data();
+        const ref_blob* r = t.m_blob->data();
+        return l->node == r->node && l->len == r->len
+            && l->creation == r->creation
+            && std::equal(l->ids, l->ids + l->len, r->ids);
     }
 
     /// Less operator, needed for maps
@@ -277,6 +284,4 @@ namespace std {
 } // namespace std
 
 #include <eixx/marshal/ref.hxx>
-
-#endif // _IMPL_REF_HPP_
 

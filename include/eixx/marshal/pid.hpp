@@ -27,11 +27,8 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _IMPL_PID_HPP_
-#define _IMPL_PID_HPP_
+#pragma once
 
-#include <boost/static_assert.hpp>
-#include <boost/concept_check.hpp>
 #include <eixx/eterm_exception.hpp>
 #include <eixx/marshal/atom.hpp>
 #include <eixx/marshal/config.hpp>
@@ -63,7 +60,7 @@ class epid {
         {}
     };
 
-    BOOST_STATIC_ASSERT(sizeof(pid_blob) == sizeof(uint64_t)*2);
+    static_assert(sizeof(pid_blob) == sizeof(uint64_t)*2);
 
     blob<pid_blob, Alloc>* m_blob;
 
@@ -242,6 +239,4 @@ namespace std {
 } // namespace std
 
 #include <eixx/marshal/pid.hxx>
-
-#endif // _IMPL_PID_HPP_
 

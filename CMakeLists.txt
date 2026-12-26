@@ -14,6 +14,86 @@ project(eixx VERSION 1.4)
 #===============================================================================
 option(VERBOSE                 "Turn verbosity on|off"                      OFF)
 option(EIXX_MARSHAL_ONLY       "Limit build to eterm marshal lib on|off"    OFF)
+set(EIXX_TRANSPORT "asio" CACHE STRING "Transport backend: asio or corosio")
+set_property(CACHE EIXX_TRANSPORT PROPERTY STRINGS asio corosio)
+if(NOT EIXX_TRANSPORT STREQUAL "asio" AND NOT EIXX_TRANSPORT STREQUAL "corosio")
+  message(FATAL_ERROR
+    "EIXX_TRANSPORT must be 'asio' or 'corosio', got '${EIXX_TRANSPORT}'")
+endif()
+
+# UDS transport needs POSIX sockets. Where there are none (Windows), UDS is
+# left out of the build and configure still succeeds. EIXX_SIMULATE_NON_POSIX=ON
+# takes that path on any host, so it can be tested on Linux.
+option(EIXX_SIMULATE_NON_POSIX "Test hook: build as a non-POSIX platform (no UDS)" OFF)
+if(EIXX_SIMULATE_NON_POSIX OR NOT UNIX)
+  set(EIXX_HAS_UDS 0)
+else()
+  set(EIXX_HAS_UDS 1)
+endif()
+message(STATUS "UDS transport: ${EIXX_HAS_UDS}")
+add_definitions(-DEIXX_HAS_UDS=${EIXX_HAS_UDS})
+if(EIXX_TRANSPORT STREQUAL "corosio")
+  add_definitions(-DEIXX_TRANSPORT_COROSIO=1)
+endif()
+
+# Standalone Asio for the asio transport. The minimum version is the first
+# release with use_awaitable.hpp, awaitable.hpp, and co_spawn.hpp (1.13.0;
+# 1.12.x lacks them).
+if(EIXX_TRANSPORT STREQUAL "asio")
+  set(EIXX_ASIO_TAG "asio-1-36-0" CACHE STRING "Standalone Asio tag fetched for the asio transport")
+  set(EIXX_ASIO_MIN_VERSION 101300)
+  include(FetchContent)
+  # Standalone Asio has no CMake project, so it is populated, not made available.
+  if(POLICY CMP0169)
+    cmake_policy(SET CMP0169 OLD)
+  endif()
+  FetchContent_Declare(asio
+    GIT_REPOSITORY https://github.com/chriskohlhoff/asio.git
+    GIT_TAG        ${EIXX_ASIO_TAG}
+    GIT_SHALLOW    TRUE)
+  FetchContent_GetProperties(asio)
+  if(NOT asio_POPULATED)
+    FetchContent_Populate(asio)
+  endif()
+  set(EIXX_ASIO_INCLUDE_DIR "${asio_SOURCE_DIR}/asio/include")
+  file(STRINGS "${EIXX_ASIO_INCLUDE_DIR}/asio/version.hpp" _eixx_asio_ver
+       REGEX "^#define ASIO_VERSION [0-9]+")
+  string(REGEX REPLACE "^#define ASIO_VERSION ([0-9]+).*" "\\1" _eixx_asio_ver "${_eixx_asio_ver}")
+  if(_eixx_asio_ver LESS EIXX_ASIO_MIN_VERSION)
+    message(FATAL_ERROR
+      "Standalone Asio ${EIXX_ASIO_TAG} (ASIO_VERSION ${_eixx_asio_ver}) is older than the "
+      "minimum ${EIXX_ASIO_MIN_VERSION} required for use_awaitable")
+  endif()
+  message(STATUS "Using standalone Asio ${EIXX_ASIO_TAG} (ASIO_VERSION ${_eixx_asio_ver})")
+  include_directories(SYSTEM ${EIXX_ASIO_INCLUDE_DIR})
+endif()
+
+# Corosio and Capy for the corosio transport. Both are fetched at pinned
+# commits, since neither has release tags. Capy is added first because Corosio
+# links to Boost::capy. Their tests, examples, and benchmarks are not built.
+# Neither library needs Boost or standalone Asio.
+if(EIXX_TRANSPORT STREQUAL "corosio")
+  set(EIXX_CAPY_TAG "3add27b11667097506c2fcdccf983136282a8bc2"
+      CACHE STRING "Capy commit fetched for the corosio transport")
+  set(EIXX_COROSIO_TAG "cb2445182ce848bc436d6a47a49758a47899af1d"
+      CACHE STRING "Corosio commit fetched for the corosio transport")
+  include(FetchContent)
+  FetchContent_Declare(capy
+    GIT_REPOSITORY https://github.com/cppalliance/capy.git
+    GIT_TAG        ${EIXX_CAPY_TAG}
+    GIT_SHALLOW    TRUE)
+  FetchContent_Declare(corosio
+    GIT_REPOSITORY https://github.com/cppalliance/corosio.git
+    GIT_TAG        ${EIXX_COROSIO_TAG}
+    GIT_SHALLOW    TRUE)
+  set(BOOST_CAPY_BUILD_TESTS OFF)
+  set(BOOST_CAPY_BUILD_EXAMPLES OFF)
+  set(BOOST_COROSIO_BUILD_TESTS OFF)
+  set(BOOST_COROSIO_BUILD_BENCH OFF)
+  set(BOOST_COROSIO_BUILD_EXAMPLES OFF)
+  FetchContent_MakeAvailable(capy corosio)
+  message(STATUS "Using Corosio ${EIXX_COROSIO_TAG} and Capy ${EIXX_CAPY_TAG}")
+endif()
 
 if(VERBOSE)
   set(CMAKE_VERBOSE_MAKEFILE ON)
@@ -75,8 +155,6 @@ add_definitions(
 	-Wno-unused-local-typedefs
   -Wno-deprecated-declarations
   -Wpedantic
-	-DBOOST_SYSTEM_NO_DEPRECATED
-  -DBOOST_BIND_GLOBAL_PLACEHOLDERS
 )
 
 message(STATUS "Configuring for the "
@@ -120,20 +198,7 @@ find_package(Erlang  REQUIRED)
 
 set(PKG_ROOT_DIR "/opt/pkg" CACHE STRING "Package root directory")
 
-# Boost (with local modifications):
-set(Boost_USE_STATIC_LIBS OFF)
-set(Boost_USE_MULTITHREAD ON)
-set(Boost_NO_SYSTEM_PATHS ON)
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/build")
-
-find_package(Boost 1.55.0 REQUIRED COMPONENTS system thread)
-
-if(Boost_FOUND)
-  #include_directories(SYSTEM ${Boost_INCLUDE_DIRS})
-  #link_directories(${Boost_LIBRARY_DIRS})
-  set(UTXX_HAVE_BOOST_TIMER_TIMER_HPP 1)
-	message(STATUS "Found boost: ${Boost_LIBRARY_DIRS}")
-endif()
 
 #-------------------------------------------------------------------------------
 # Platform-specific checks
@@ -149,7 +214,6 @@ ALIGNOF(uint64_t cpp UINT64_T)
 
 include_directories(
   SYSTEM
-  ${Boost_INCLUDE_DIRS}
   ${OPENSSL_INCLUDE_DIR}
   ${Erlang_EI_INCLUDE_DIR}
   ${Erlang_EI_DIR}/src
@@ -158,8 +222,11 @@ include_directories(
   ${CMAKE_SOURCE_DIR}/include
   ${CMAKE_BINARY_DIR}/include
 )
+include_directories(
+  SYSTEM
+  ${CMAKE_SOURCE_DIR}/third_party
+)
 link_directories(
-  ${Boost_LIBRARY_DIRS}
   ${Erlang_EI_LIBRARY_DIR}
 )
 
@@ -168,6 +235,10 @@ set(EIXX_LIBS
   ${OPENSSL_LIBRARIES}  # For MD5 support
   pthread
 )
+# The corosio transport's headers are used by the library and every test.
+if(EIXX_TRANSPORT STREQUAL "corosio")
+  list(APPEND EIXX_LIBS Boost::corosio Boost::capy)
+endif()
 
 #-------------------------------------------------------------------------------
 # Configure files
@@ -223,7 +294,14 @@ set_directory_properties(
 #===============================================================================
 enable_testing()
 
-add_test(test-eixx test/test-eterm -l message)
+add_test(test-eixx test/test-eterm)
+if(NOT EIXX_MARSHAL_ONLY)
+  add_test(test-connect test/test-connect)
+  add_test(test-lockfree test/test-lockfree)
+endif()
+if(EIXX_TRANSPORT STREQUAL "corosio")
+  add_test(test-corosio test/test-corosio)
+endif()
 
 #===============================================================================
 # Documentation options

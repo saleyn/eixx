@@ -1,7 +1,7 @@
 //----------------------------------------------------------------------------
 /// \file  string.hpp
 //----------------------------------------------------------------------------
-/// \brief A class implementing an string object of Erlang external 
+/// \brief A class implementing an string object of Erlang external
 ///        term format.
 //----------------------------------------------------------------------------
 // Copyright (c) 2010 Serge Aleynikov <saleyn@gmail.com>
@@ -26,8 +26,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_STRING_UTIL_HPP_
-#define _EIXX_STRING_UTIL_HPP_
+#pragma once
 
 #include <ostream>
 #include <sstream>
@@ -99,5 +98,3 @@ namespace std {
     std::string to_string(const uint8_t (&s)[N]) { return std::string((const char*)s, N); }
 
 }
-
-#endif // _EIXX_STRING_UTIL_HPP_

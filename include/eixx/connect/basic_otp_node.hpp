@@ -30,12 +30,12 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_BASIC_OTP_NODE_HPP_
-#define _EIXX_BASIC_OTP_NODE_HPP_
+#pragma once
 
 #include <atomic>
 #include <time.h>
-#include <boost/function.hpp>
+#include <functional>
+#include <eixx/connect/transport/default.hpp>
 #include <eixx/connect/basic_otp_node_local.hpp>
 #include <eixx/connect/basic_otp_connection.hpp>
 #include <eixx/connect/basic_otp_mailbox_registry.hpp>
@@ -67,11 +67,11 @@ using marshal::ref;
  * transport connection that allows sending and receiving distributed 
  * messages to its peer node.
  */
-template <typename Alloc, typename Mutex = detail::mutex>
+template <typename Alloc, typename Mutex = detail::mutex, typename Transport>
 class basic_otp_node: public basic_otp_node_local {
     class atom_con_hash_fun;
 
-    typedef basic_otp_node<Alloc, Mutex>        self;
+    typedef basic_otp_node<Alloc, Mutex, Transport> self;
     typedef transport_msg<Alloc>                transport_msg_t;
     typedef basic_otp_connection<Alloc,Mutex>   connection_t;
 
@@ -92,7 +92,7 @@ class basic_otp_node: public basic_otp_node_local {
     std::atomic_uint                            m_refid1;
     #endif
 
-    boost::asio::io_service&                    m_io_service;
+    ::eixx::transport::io_context&                    m_io_context;
     basic_otp_mailbox_registry<Alloc, Mutex>    m_mailboxes;
     conn_hash_map                               m_connections;
     Alloc                                       m_allocator;
@@ -101,7 +101,7 @@ class basic_otp_node: public basic_otp_node_local {
     friend class basic_otp_connection<Alloc, Mutex>;
 
     void on_disconnect_internal(const connection_t& a_con,
-        atom a_remote_nodename, const boost::system::error_code& err);
+        atom a_remote_nodename, const std::error_code& err);
 
     void report_status(report_level a_level,
         const connection_t* a_con, const std::string& s);
@@ -143,7 +143,7 @@ public:
      * @throws err_connection if there is a network problem
      * @throws eterm_exception if there is an error in transport creation
      */
-    basic_otp_node(boost::asio::io_service& a_io_svc,
+    basic_otp_node(::eixx::transport::io_context& a_io_svc,
                    const std::string& a_nodename = std::string(),
                    const std::string& a_cookie = std::string(),
                    const Alloc& a_alloc = Alloc(),
@@ -162,12 +162,12 @@ public:
     void verbose(verbose_type a_type) { m_verboseness = a_type; }
 
     /// Get the service object used by this node.
-    boost::asio::io_service& io_service() { return m_io_service; }
+    ::eixx::transport::io_context& io_context() { return m_io_context; }
 
     /// Run the node's service dispatch
-    void run()  { m_io_service.run();  }
+    void run()  { m_io_context.run();  }
     /// Stop the node's service dispatch
-    void stop() { m_io_service.stop(); }
+    void stop() { m_io_context.stop(); }
 
     /// Close all connections and empty the mailbox
     void close();
@@ -182,7 +182,7 @@ public:
      * @return new mailbox with a new pid.
      */
     basic_otp_mailbox<Alloc, Mutex>*
-    create_mailbox(const atom& a_name = atom(), boost::asio::io_service* a_svc = NULL);
+    create_mailbox(const atom& a_name = atom(), ::eixx::transport::io_context* a_svc = NULL);
 
     void close_mailbox(basic_otp_mailbox<Alloc, Mutex>* a_mbox);
 
@@ -252,21 +252,21 @@ public:
     /**
      * Callback invoked on disconnect from a peer node
      */
-    boost::function<
+    std::function<
         //    OtpNode      OtpConnection  RemoteNodeName         ErrorCode
-        void (self&, const connection_t&, atom, const boost::system::error_code&)
+        void (self&, const connection_t&, atom, const std::error_code&)
     > on_disconnect;
 
     /**
      * Callback invoked if verbosity is different from VERBOSE_NONE. If not assigned,
      * the content is printed to stderr.
      */
-    boost::function<
+    std::function<
         //    OtpNode      OtpConnection     Status         Message
         void (self&, const connection_t*, report_level, const std::string&)
     > on_status;
 
-    boost::function<
+    std::function<
         eterm<Alloc> (const epid<Alloc>& a_from, const ref<Alloc>& a_ref,
                       const atom& a_mod, const atom& a_fun, const list<Alloc>& a_args,
                       const eterm<Alloc>& a_gleader)
@@ -395,4 +395,3 @@ public:
 #include <eixx/connect/basic_otp_node.hxx>
 #include <eixx/connect/detail/basic_rpc_server.hpp>
 
-#endif // _EIXX_BASIC_OTP_NODE_HPP_

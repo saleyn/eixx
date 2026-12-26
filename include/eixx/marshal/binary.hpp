@@ -26,8 +26,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _IMPL_BINARY_HPP_
-#define _IMPL_BINARY_HPP_
+#pragma once
 
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/util/string_util.hpp>
@@ -158,4 +157,3 @@ namespace std {
 
 #include <eixx/marshal/binary.hxx>
 
-#endif // _IMPL_BINARY_HPP_

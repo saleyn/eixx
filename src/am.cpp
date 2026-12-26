@@ -19,7 +19,6 @@ limitations under the License.
 */
 
 #include <eixx/marshal/am.hpp>
-#include <boost/concept_check.hpp>
 
 namespace eixx {
 

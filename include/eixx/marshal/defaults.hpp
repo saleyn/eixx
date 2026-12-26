@@ -25,8 +25,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_DEFAULTS_HPP
-#define _EIXX_DEFAULTS_HPP
+#pragma once
 
 #include <string.h>
 #include <eixx/util/compiler_hints.hpp>
@@ -133,6 +132,4 @@ namespace eixx {
     }
 
 } // namespace eixx
-
-#endif // _EIXX_DEFAULTS_HPP
 

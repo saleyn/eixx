@@ -1,0 +1,13 @@
+BUILD=0
+Running 1 test case...
+
+Test module "test_eterm" has passed with:
+  1 test case out of 68 passed
+  67 test cases out of 68 skipped
+  1006 assertions out of 1006 passed
+
+  Test case "test_tcp_ordering_to_erlang_peer" has passed with:
+    1006 assertions out of 1006 passed
+
+ETERM_ORDER=0
+ETERM_ALL=0

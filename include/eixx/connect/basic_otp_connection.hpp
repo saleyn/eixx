@@ -28,31 +28,30 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_BASIC_OTP_CONNECTION_HPP_
-#define _EIXX_BASIC_OTP_CONNECTION_HPP_
+#pragma once
 
+#include <cassert>
 #include <memory>
 #include <eixx/marshal/eterm.hpp>
+#include <eixx/connect/transport/default.hpp>
 #include <eixx/connect/transport_otp_connection.hpp>
-#include <boost/enable_shared_from_this.hpp>
+#include <memory>
 
 namespace eixx {
 namespace connect {
 
-template <typename Alloc, typename Mutex> class basic_otp_node;
-
 template <typename Alloc, typename Mutex>
 class basic_otp_connection
-    : public boost::enable_shared_from_this<basic_otp_connection<Alloc,Mutex> > {
+    : public std::enable_shared_from_this<basic_otp_connection<Alloc,Mutex> > {
 public:
     typedef basic_otp_connection<Alloc,Mutex> self;
     typedef connection<basic_otp_connection<Alloc,Mutex>, Alloc> connection_type;
 
-    typedef boost::function<
+    typedef std::function<
         void (basic_otp_connection<Alloc,Mutex>* a_con,
               const std::string& err)>  connect_completion_handler;
 private:
-    boost::asio::io_service&            m_io_service;
+    ::eixx::transport::io_context&            m_io_context;
     typename connection_type::pointer   m_transport;
     basic_otp_node<Alloc,Mutex>*        m_node;
     atom                                m_remote_nodename;
@@ -60,47 +59,47 @@ private:
     const Alloc&                        m_alloc;
     connect_completion_handler          m_on_connect_status;
     bool                                m_connected;
-    boost::asio::deadline_timer         m_reconnect_timer;
+    ::eixx::transport::timer_t     m_reconnect_timer;
     int                                 m_reconnect_secs;
     bool                                m_abort;
 
     basic_otp_connection(
             connect_completion_handler      h,
-            boost::asio::io_service&        a_svc,
+            ::eixx::transport::io_context&        a_svc,
             basic_otp_node<Alloc,Mutex>*    a_node,
             atom                            a_remote_nodename,
             atom                            a_cookie,
             int                             a_reconnect_secs = 0,
             const Alloc&                    a_alloc = Alloc())
-        : m_io_service(a_svc)
+        : m_io_context(a_svc)
         , m_node(a_node)
         , m_remote_nodename(a_remote_nodename)
         , m_cookie(a_cookie)
         , m_alloc(a_alloc)
         , m_connected(false)
-        , m_reconnect_timer(m_io_service)
+        , m_reconnect_timer(m_io_context)
         , m_reconnect_secs(a_reconnect_secs)
         , m_abort(false)
     {
-        BOOST_ASSERT(a_node != NULL);
+        assert(a_node != NULL);
         m_on_connect_status = h;
         m_transport = connection_type::create(
-            m_io_service, this, a_node->creation(), a_node->nodename(),
+            m_io_context, this, a_node->creation(), a_node->nodename(),
             a_remote_nodename, a_cookie, a_alloc);
     }
 
     void reconnect() {
         if (m_abort || m_reconnect_secs <= 0)
             return;
-        m_reconnect_timer.expires_from_now(boost::posix_time::seconds(m_reconnect_secs));
+        m_reconnect_timer.expires_after(std::chrono::seconds(m_reconnect_secs));
         auto pthis = this->shared_from_this();
-        m_reconnect_timer.async_wait([pthis](const boost::system::error_code& ec) {
+        m_reconnect_timer.async_wait([pthis](const std::error_code& ec) {
             pthis->timer_reconnect(ec);
         });
     }
 
-    void timer_reconnect(const boost::system::error_code& ec) {
-        if (ec == boost::asio::error::operation_aborted)
+    void timer_reconnect(const std::error_code& ec) {
+        if (ec == std::errc::operation_canceled)
             return;     // timer reset
 
         if (unlikely(verbose() >= VERBOSE_TRACE)) {
@@ -110,14 +109,14 @@ private:
         }
 
         m_transport = connection_type::create(
-            m_io_service, this, m_node->creation(), m_node->nodename(),
+            m_io_context, this, m_node->creation(), m_node->nodename(),
             m_remote_nodename, m_cookie, m_alloc);
     }
 
 public:
-    using pointer = boost::shared_ptr<basic_otp_connection<Alloc,Mutex>>;
+    using pointer = std::shared_ptr<basic_otp_connection<Alloc,Mutex>>;
 
-    boost::asio::io_service&     io_service()             { return m_io_service;      }
+    ::eixx::transport::io_context&     io_context()             { return m_io_context;      }
     connection_type*             transport()              { return m_transport.get(); }
     verbose_type                 verbose()          const { return m_node->verbose(); }
     basic_otp_node<Alloc,Mutex>* node()                   { return m_node;            }
@@ -131,7 +130,7 @@ public:
 
     static pointer
     connect(connect_completion_handler      h,
-            boost::asio::io_service&        a_svc,
+            ::eixx::transport::io_context&        a_svc,
             basic_otp_node<Alloc,Mutex>*    a_node,
             atom                            a_remote_nodename,
             atom                            a_cookie,
@@ -168,7 +167,7 @@ public:
     /// status handler passed to the instance of this class on connect()
     /// call.
     void on_connect(connection_type* a_con) {
-        BOOST_ASSERT(m_transport.get() == a_con);
+        assert(m_transport.get() == a_con);
         m_connected = true;
         if (m_on_connect_status)
             m_on_connect_status(this, std::string());
@@ -182,7 +181,7 @@ public:
     /// status handler passed to the instance of this class on connect()
     /// call. The second argument
     void on_connect_failure(connection_type* a_con, const std::string& a_error) {
-        BOOST_ASSERT(m_transport.get() == a_con);
+        assert(m_transport.get() == a_con);
         m_connected = false;
         if (m_on_connect_status)
             m_on_connect_status(this, a_error);
@@ -195,7 +194,7 @@ public:
         reconnect();
     }
 
-    void on_disconnect(connection_type* a_con, const boost::system::error_code& err) {
+    void on_disconnect(connection_type* a_con, const std::error_code& err) {
         m_connected = false;
 
         if (unlikely(verbose() > VERBOSE_DEBUG)) {
@@ -238,6 +237,4 @@ public:
 
 } // namespace connect
 } // namespace eixx
-
-#endif // _EIXX_BASIC_OTP_CONNECTION_HPP_
 

@@ -26,6 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
+#include <cassert>
 #include <memory>
 #include <eixx/marshal/endian.hpp>
 #include <ei.h>
@@ -48,7 +49,7 @@ binary<Alloc>::binary(const char* buf, uintptr_t& idx, [[maybe_unused]] size_t s
     memcpy(m_blob->data(),s,sz);
 
     idx += static_cast<uintptr_t>(s - s0) + sz;
-    BOOST_ASSERT((size_t)idx <= size);
+    assert((size_t)idx <= size);
 }
 
 template <class Alloc>
@@ -65,7 +66,7 @@ void binary<Alloc>::encode(char* buf, uintptr_t& idx, [[maybe_unused]] size_t si
     memmove(s, this->data(), len);
     s += len;
     idx += static_cast<uintptr_t>(s - s0);
-    BOOST_ASSERT((size_t)idx <= size);
+    assert((size_t)idx <= size);
 }
 
 } // namespace marshal

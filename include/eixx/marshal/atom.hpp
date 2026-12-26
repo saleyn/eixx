@@ -26,12 +26,11 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_ATOM_HPP_
-#define _EIXX_ATOM_HPP_
+#pragma once
 
 #include <string>
 #include <vector>
-#include <boost/assert.hpp>
+#include <cassert>
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/marshal/endian.hpp>
 #include <eixx/marshal/string.hpp>
@@ -106,7 +105,7 @@ public:
     ///       is true, then an empty atom is returned.
     static atom create(const std::string& s, bool existing) {
         auto p = atom_table().try_lookup(s);
-        BOOST_ASSERT(p.second <= UINT32_MAX);
+        assert(p.second <= UINT32_MAX);
         return p.first && existing ? atom((uint32_t)p.second) : atom();
     }
     /// @copydoc atom::create
@@ -142,12 +141,12 @@ public:
     {
         if (!existing) {
             auto idx = atom_table().lookup(s);
-            BOOST_ASSERT(idx <= UINT32_MAX);
+            assert(idx <= UINT32_MAX);
             m_index = (uint32_t)idx;
             return;
         }
         auto p = atom_table().try_lookup(s);
-        BOOST_ASSERT(p.second <= UINT32_MAX);
+        assert(p.second <= UINT32_MAX);
         if (p.first)
             m_index = (uint32_t)p.second;
         else
@@ -185,7 +184,7 @@ public:
             throw err_decode_exception("Error decoding atom", idx);
         m_index = (uint32_t)atom_table().lookup(std::string(s, static_cast<size_t>(len)));
         idx += static_cast<uintptr_t>(s - s0) + static_cast<size_t>(len);
-        BOOST_ASSERT((size_t)idx <= a_size);
+        assert((size_t)idx <= a_size);
     }
 
     const char*         c_str()     const { return atom_table()[m_index].c_str();          }
@@ -198,7 +197,7 @@ public:
     uint32_t            index()     const { return m_index; }
 
     void operator=  (const atom& s)               { m_index = s.m_index; }
-    void operator=  (const std::string& s)        { auto idx = atom_table().lookup(s); BOOST_ASSERT(idx <= UINT32_MAX); m_index = (uint32_t)idx; }
+    void operator=  (const std::string& s)        { auto idx = atom_table().lookup(s); assert(idx <= UINT32_MAX); m_index = (uint32_t)idx; }
     bool operator== (const char* rhs)       const { return strcmp(c_str(), rhs) == 0; }
     bool operator== (const atom& rhs)       const { return m_index == rhs.m_index; }
     bool operator!= (const char* rhs)       const { return !(*this == rhs); }
@@ -239,7 +238,7 @@ public:
         memmove(s, c_str(), len); /* unterminated string */
         s   += len;
         idx += static_cast<uintptr_t>(s - s0);
-        BOOST_ASSERT((size_t)idx <= a_size);
+        assert((size_t)idx <= a_size);
     }
 
     /// Write the atom to the \a out stream.
@@ -265,7 +264,6 @@ inline atom make_node_name(const std::string& s)
     return atom(s);
 }
 
-
 } // namespace marshal
 } // namespace eixx
 
@@ -277,4 +275,3 @@ namespace std {
 
 }
 
-#endif

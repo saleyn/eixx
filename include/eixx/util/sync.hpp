@@ -17,16 +17,11 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_SYNC_HPP_
-#define _EIXX_SYNC_HPP_
+#pragma once
 
 #include <eixx/marshal/defaults.hpp>
 
-#if defined(__GXX_EXPERIMENTAL_CXX0X__) || __cplusplus >= 201103L
 #include <mutex>
-#else
-#include <boost/thread.hpp>
-#endif
 
 namespace eixx {
 namespace detail {
@@ -37,16 +32,6 @@ struct null_mutex {
      bool try_lock()        { return true; }
 };
 
-#if __cplusplus < 201103L
-typedef boost::mutex                mutex;
-typedef boost::recursive_mutex      recursive_mutex;
-// Note that definition of boost::lock_guard is missing mutex_type compared
-// to the definition of std::lock_guard.
-template <typename Mutex> struct lock_guard: public boost::lock_guard<Mutex> {
-    typedef Mutex mutex_type;
-    lock_guard(Mutex& a_m) : boost::lock_guard<Mutex>(a_m) {}
-};
-#else
 template <typename Mutex> struct lock_guard: public std::lock_guard<Mutex> {
     lock_guard(Mutex& a_m) : std::lock_guard<Mutex>(a_m) {}
 };
@@ -60,9 +45,6 @@ template <typename Mutex> struct lock_guard: public std::lock_guard<Mutex> {
   typedef std::mutex                  mutex;
   typedef std::recursive_mutex        recursive_mutex;
   #endif
-#endif
 
 } // namespace detail
 } // namespace eixx
-
-#endif // _EIXX_SYNC_HPP_

@@ -26,8 +26,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_ALLOC_STD_HPP_
-#define _EIXX_ALLOC_STD_HPP_
+#pragma once
 
 #include <memory>
 #include <iostream>
@@ -53,19 +52,19 @@ namespace detail {
         template <typename U>
         debug_allocator(const debug_allocator<U>&) throw() {}
 
-        template<typename U> struct rebind { 
-            typedef debug_allocator<U> other; 
+        template<typename U> struct rebind {
+            typedef debug_allocator<U> other;
         };
 
         T* allocate(size_t sz) {
             T* p = base_t::allocate(sz);
-            std::cout << "Allocated " << sizeof(T)*sz << " bytes [" << (void*)p << "] count=" 
+            std::cout << "Allocated " << sizeof(T)*sz << " bytes [" << (void*)p << "] count="
                       << count(1) << std::endl;
             return p;
         }
 
         void deallocate(T* p, size_t sz) {
-            std::cout << "Freed [" << (void*)p << "] sz=" << sizeof(T)*sz 
+            std::cout << "Freed [" << (void*)p << "] sz=" << sizeof(T)*sz
                       << ", count=" << count(-1) << std::endl;
             base_t::deallocate(p, sz);
         }
@@ -85,12 +84,9 @@ struct allocator_t : public detail::debug_allocator<char>
     allocator_t(const base_t& a) throw() : base_t(a) {}
     allocator_t(const allocator_t& a) throw() : base_t(a) {}
 
-    template<typename T> struct rebind { 
-        typedef detail::debug_allocator<T> other; 
+    template<typename T> struct rebind {
+        typedef detail::debug_allocator<T> other;
     };
 };
 
 } // namespace eixx
-
-#endif // _EIXX_ALLOC_STD_HPP_
-

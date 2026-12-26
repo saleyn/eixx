@@ -1,0 +1,12 @@
+Running 2 test cases...
+
+Test module "test_async_queue" has passed with:
+  2 test cases out of 2 passed
+  21 assertions out of 21 passed
+
+  Test case "test_async_queue" has passed with:
+    20 assertions out of 20 passed
+
+  Test case "test_async_queue_concurrent" has passed with:
+    1 assertion out of 1 passed
+

@@ -29,38 +29,68 @@ limitations under the License.
 
 #include <chrono>
 #include <stdexcept>
+#include <deque>
 #include <functional>
+#include <mutex>
+#include <vector>
 #include <limits>
-#include <boost/lockfree/queue.hpp>
-#include <boost/asio/system_timer.hpp>
-#include <boost/asio.hpp>
-#include <boost/concept_check.hpp>
+#include <memory>
+#include <eixx/util/lockfree_queue.hpp>
+#include <eixx/connect/transport/runtime.hpp>
 
-#include <eixx/util/timeout.hpp>
+#include <eixx/util/error.hpp>
 
 namespace eixx {
 namespace util {
 
-using namespace boost::system::errc;
 
 /**
  * Implements an asyncronous multiple-writer-single-reader queue
  * for use with BOOST ASIO.
  */
 template<typename T, typename Alloc = std::allocator<char>>
-struct async_queue : boost::enable_shared_from_this<async_queue<T, Alloc>>
+struct async_queue : std::enable_shared_from_this<async_queue<T, Alloc>>
 {
-    using queue_type = boost::lockfree::queue
-        <T, boost::lockfree::allocator<Alloc>, boost::lockfree::capacity<1023>,
-            boost::lockfree::fixed_sized<false>>;
+    using queue_type = lockfree_queue<T, Alloc>;
 
     using async_handler =
-        std::function<bool (T&, const boost::system::error_code& ec)>;
+        std::function<bool (T&, const std::error_code& ec)>;
 private:
-    boost::asio::io_service&        m_io;
-    queue_type                      m_queue;
-    int                             m_batch_size;
-    boost::asio::system_timer       m_timer;
+    ::eixx::transport::io_context& m_io;
+    queue_type                 m_queue;
+    int                        m_batch_size;
+    ::eixx::transport::timer_t m_timer;
+
+    // Consumer side. Items are moved from m_queue in batches into m_pending,
+    // so they can be handed out one at a time. A handler that stops a batch
+    // leaves the rest in m_pending, and the next dequeue takes them first, so
+    // order is kept. m_pending_mutex covers m_pending and m_scratch. Handlers
+    // run outside the lock, so they may call back into the queue.
+    mutable std::mutex         m_pending_mutex;
+    std::deque<T>              m_pending;
+    std::vector<T>             m_scratch;
+
+    /// Takes the next item, refilling m_pending from m_queue in one batch when
+    /// it is empty. Returns false if no item is available.
+    bool take_one(T& a_value) {
+        std::lock_guard<std::mutex> l_lock(m_pending_mutex);
+        if (m_pending.empty()) {
+            std::size_t l_n = m_queue.pop_bulk(m_scratch.data(), m_scratch.size());
+            for (std::size_t i = 0; i < l_n; ++i)
+                m_pending.push_back(std::move(m_scratch[i]));
+        }
+        if (m_pending.empty())
+            return false;
+        a_value = std::move(m_pending.front());
+        m_pending.pop_front();
+        return true;
+    }
+
+    /// True if an item is pending or queued. Approximate, like queue empty().
+    bool has_items() const {
+        std::lock_guard<std::mutex> l_lock(m_pending_mutex);
+        return !m_pending.empty() || !m_queue.empty();
+    }
 
     int dec_repeat_count(int n) {
         return n == std::numeric_limits<int>::max() || !n ? n : n-1;
@@ -69,7 +99,7 @@ private:
     // Dequeue up to m_batch_size of items and for each one call
     // m_wait_handler
     template <typename Handler>
-    void process_queue(const Handler& h, [[maybe_unused]] const boost::system::error_code& ec,
+    void process_queue(const Handler& h, [[maybe_unused]] const std::error_code& ec,
                        std::chrono::milliseconds repeat, int repeat_count) {
         // Process up to m_batch_size items waiting on the queue.
         // For each dequeued item call m_wait_handler
@@ -77,23 +107,23 @@ private:
         int  i = 0;        // Number of handler invocations
 
         T value;
-        while (i < m_batch_size && m_queue.pop(value)) {
+        while (i < m_batch_size && take_one(value)) {
             i++;
             repeat_count = dec_repeat_count(repeat_count);
-            if (!h(value, boost::system::error_code()))
+            if (!h(value, std::error_code()))
                 return;
         }
 
         static const auto s_timeout =
-            boost::system::errc::make_error_code(boost::system::errc::timed_out);
+            std::make_error_code(std::errc::timed_out);
 
         auto pthis = this->shared_from_this();
 
         // If we reached the batch size and queue has more data
         // to process - give up the time slice and reschedule the handler
-        if (i == m_batch_size && !m_queue.empty()) {
-            m_io.post([pthis, h, repeat, repeat_count]() {
-                (*pthis)(h, boost::asio::error::operation_aborted, repeat, repeat_count);
+        if (i == m_batch_size && has_items()) {
+            ::eixx::transport::post(m_io, [pthis, h, repeat, repeat_count]() {
+                (*pthis)(h, std::make_error_code(std::errc::operation_canceled), repeat, repeat_count);
             });
             return;
         } else if (!i && !h(value, s_timeout)) {
@@ -102,34 +132,38 @@ private:
             return;
         }
 
-        int n = dec_repeat_count(repeat_count);
+        // Items were already counted above. A timeout tick (i == 0) still counts.
+        int n = i ? repeat_count : dec_repeat_count(repeat_count);
 
         // If requested repeated timer, schedule new timer invocation
         if (repeat > std::chrono::milliseconds(0) && n > 0) {
             m_timer.cancel();
-            m_timer.expires_from_now(repeat);
+            m_timer.expires_after(repeat);
             m_timer.async_wait(
                 [pthis, h, repeat, n]
-                (const boost::system::error_code& a_ec) {
+                (const std::error_code& a_ec) {
                     (*pthis)(h, a_ec, repeat, n);
                 });
         }
     }
 
-    // Called by io_service on timeout of m_timer
+    // Called by io_context on timeout of m_timer
     template <typename Handler>
-    void operator() (const Handler& h, const boost::system::error_code& ec,
+    void operator() (const Handler& h, const std::error_code& ec,
                      std::chrono::milliseconds repeat, int repeat_count) {
         process_queue(h, ec, repeat, repeat_count);
     }
 
 public:
-    async_queue(boost::asio::io_service& a_io,
-        int a_batch_size = 16, const Alloc& a_alloc = Alloc())
+    /// The allocator argument is kept for source compatibility. Queue blocks
+    /// are allocated through a default-constructed Alloc (see lockfree_queue).
+    async_queue(::eixx::transport::io_context& a_io,
+        int a_batch_size = 16, [[maybe_unused]] const Alloc& a_alloc = Alloc())
         : m_io(a_io)
-        , m_queue(a_alloc)
+        , m_queue()
         , m_batch_size(a_batch_size)
         , m_timer(a_io)
+        , m_scratch(static_cast<std::size_t>(a_batch_size > 0 ? a_batch_size : 1))
     {}
 
     ~async_queue() {
@@ -140,15 +174,14 @@ public:
         cancel();
 
         T value;
-        while (m_queue.pop(value));
+        while (take_one(value));
     }
 
     int  batch_size() const { return m_batch_size; }
     void batch_size(int sz) { m_batch_size = sz;   }
 
     bool cancel() {
-        boost::system::error_code ec;
-        return m_timer.cancel(ec);
+        return m_timer.cancel() != 0;
     }
 
     bool enqueue(T const& data, bool notify = true) {
@@ -157,14 +190,13 @@ public:
 
         if (!notify) return true;
 
-        boost::system::error_code ec;
-        m_timer.cancel(ec);
+        m_timer.cancel();
 
         return true;
     }
 
     bool dequeue(T& value) {
-        return m_queue.pop(value);
+        return take_one(value);
     }
 
     /// Call \a a_on_data handler asyncronously on next message in the queue.
@@ -184,8 +216,8 @@ public:
         int repeat_count = 0)
     {
         T value;
-        if (m_queue.pop(value)) {
-            if (!a_on_data(value, boost::system::error_code()))
+        if (take_one(value)) {
+            if (!a_on_data(value, std::error_code()))
                 return true;
             if (repeat_count > 0) --repeat_count;
         }
@@ -201,18 +233,17 @@ public:
                 : a_wait_duration;
 
         if (timeout == std::chrono::milliseconds(0))
-            m_io.post([this, &a_on_data, timeout, rep]() {
+            ::eixx::transport::post(m_io, [this, a_on_data, timeout, rep]() {
                 (*this->shared_from_this())(
-                    a_on_data, boost::system::error_code(), timeout, rep);
+                    a_on_data, std::error_code(), timeout, rep);
             });
         else {
-            boost::system::error_code ec;
-            m_timer.cancel(ec);
-            m_timer.expires_from_now(timeout);
+            m_timer.cancel();
+            m_timer.expires_after(timeout);
             auto pthis = this->shared_from_this();
             m_timer.async_wait(
-                [pthis, &a_on_data, timeout, rep]
-                (const boost::system::error_code& e) {
+                [pthis, a_on_data, timeout, rep]
+                (const std::error_code& e) {
                     (*pthis)(a_on_data, e, timeout, rep);
                 }
             );

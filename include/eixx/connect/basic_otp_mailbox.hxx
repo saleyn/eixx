@@ -26,8 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_BASIC_OTP_MAILBOX_IPP_
-#define _EIXX_BASIC_OTP_MAILBOX_IPP_
+#pragma once
 
 namespace eixx {
 namespace connect {
@@ -53,16 +52,21 @@ bool basic_otp_mailbox<Alloc, Mutex>::
 async_receive(const OnReceive& h, std::chrono::milliseconds a_timeout,
               int   a_repeat_count)
 {
+  // The handler is stored with the queued operation, so it is copied here
+  // rather than referenced: the caller's temporary may be gone by the time
+  // a message arrives.
+  using handler_t = std::decay_t<OnReceive>;
+  handler_t l_handler(h);
     return m_queue->async_dequeue(
-        [this, &h](transport_msg<Alloc>*& a_msg, const boost::system::error_code& ec) {
-            if (this->m_time_freed.time_since_epoch().count() == 0)
+        [this, l_handler](transport_msg<Alloc>*& a_msg, const std::error_code& ec) {
+            if (this->m_time_freed.time_since_epoch().count() != 0)
                 return false;
             bool res;
             if (ec) {
                 transport_msg<Alloc>* p(nullptr);
-                res = h(*this, p);
+                res = l_handler(*this, p);
             } else {
-                res = h(*this, a_msg);
+                res = l_handler(*this, a_msg);
                 if (a_msg) {
                     delete a_msg;
                     a_msg = nullptr;
@@ -83,18 +87,23 @@ async_match(const marshal::eterm_pattern_matcher<Alloc>& a_matcher,
             std::chrono::milliseconds a_timeout,
             int a_repeat_count)
 {
+  // Copied for the same reason as in async_receive: the queued operation
+  // outlives the caller's arguments.
+  using timeout_t = std::decay_t<OnTimeout>;
+  timeout_t l_on_timeout(a_on_timeout);
+  marshal::eterm_pattern_matcher<Alloc> l_matcher(a_matcher);
     auto f =
-        [this, &a_matcher, &a_on_timeout]
-        (transport_msg<Alloc>*& a_msg, const boost::system::error_code& ec) {
-            if (this->m_time_freed.time_since_epoch().count() == 0)
+        [this, l_matcher, l_on_timeout]
+        (transport_msg<Alloc>*& a_msg, const std::error_code& ec) {
+            if (this->m_time_freed.time_since_epoch().count() != 0)
                 return false;
             if (ec) {
-                a_on_timeout(*this);
+                l_on_timeout(*this);
                 return false;
             }
             varbind<Alloc> binding;
             if (a_msg) {
-                a_matcher.match(a_msg->msg(), &binding);
+                l_matcher.match(a_msg->msg(), &binding);
                 delete a_msg;
                 a_msg = nullptr;
             }
@@ -128,7 +137,7 @@ match(const eterm<Alloc>& a_pattern, varbind* a_binding)
             it != e; ++it)
     {
         transport_msg<Alloc>* p = *it;
-        BOOST_ASSERT(p);
+        assert(p);
         if (a_pattern.match(p->msg(), a_binding)) {
             // Found a match
             m_queue.erase(it);
@@ -146,19 +155,19 @@ do_deliver(transport_msg<Alloc>* a_msg)
     try {
         switch (a_msg->type()) {
             case transport_msg<Alloc>::LINK:
-                BOOST_ASSERT(a_msg->recipient_pid() == self());
+                assert(a_msg->recipient_pid() == self());
                 m_links.insert(a_msg->sender_pid());
                 delete a_msg;
                 return;
 
             case transport_msg<Alloc>::UNLINK:
-                BOOST_ASSERT(a_msg->recipient_pid() == self());
+                assert(a_msg->recipient_pid() == self());
                 m_links.erase(a_msg->sender_pid());
                 delete a_msg;
                 return;
 
             case transport_msg<Alloc>::MONITOR_P:
-                BOOST_ASSERT((a_msg->recipient().type() == PID && a_msg->recipient_pid() == self())
+                assert((a_msg->recipient().type() == PID && a_msg->recipient_pid() == self())
                            || a_msg->recipient().to_atom() == m_name);
                 m_monitors.insert(
                     std::pair<ref<Alloc>, epid<Alloc> >(a_msg->get_ref(), a_msg->sender_pid()));
@@ -177,7 +186,7 @@ do_deliver(transport_msg<Alloc>* a_msg)
 
             case transport_msg<Alloc>::EXIT2:
             case transport_msg<Alloc>::EXIT2_TT:
-                BOOST_ASSERT(a_msg->recipient_pid() == self());
+                assert(a_msg->recipient_pid() == self());
                 m_links.erase(a_msg->sender_pid());
                 m_queue.push_back(a_msg);
                 break;
@@ -202,4 +211,3 @@ dump(std::ostream& out) const {
 } // namespace connect
 } // namespace eixx
 
-#endif // _EIXX_BASIC_OTP_MAILBOX_IPP_

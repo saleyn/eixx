@@ -29,10 +29,8 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _IMPL_TRACE_HPP_
-#define _IMPL_TRACE_HPP_
+#pragma once
 
-#include <boost/static_assert.hpp>
 #include <eixx/eterm_exception.hpp>
 #include <eixx/marshal/tuple.hpp>
 #include <ei.h>
@@ -148,7 +146,7 @@ public:
                 }
                 break;
             case TRACE_ON:
-                BOOST_ASSERT(token != NULL);
+                assert(token != NULL);
                 tracing = true;
                 save_token = *token;
                 save_token.check_clock(clock);
@@ -168,6 +166,4 @@ namespace std {
     }
 
 } // namespace std
-
-#endif // _IMPL_TRACE_HPP_
 

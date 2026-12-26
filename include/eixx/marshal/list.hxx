@@ -26,6 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
+#include <cassert>
 #include <eixx/marshal/endian.hpp>
 #include <eixx/marshal/visit_to_string.hpp>
 #include <eixx/marshal/visit_encode_size.hpp>
@@ -49,7 +50,7 @@ void list<Alloc>::init(const eterm<Alloc>* items, size_t N, const Alloc& alloc) 
     l_header->size          = N;
 
     for(auto p = items, end = items+N; p != end; ++p, ++hd) {
-        BOOST_ASSERT(p->initialized());
+        assert(p->initialized());
         new (&hd->node) eterm<Alloc>(*p);
         hd->next = hd+1;
     }
@@ -104,7 +105,7 @@ template <class Alloc>
 list<Alloc>::list(const char *buf, uintptr_t& idx, size_t size, const Alloc& a_alloc)
     : base_t(a_alloc)
 {
-    BOOST_ASSERT(idx <= INT_MAX);
+    assert(idx <= INT_MAX);
     int n;
     if (ei_decode_list_header(buf, (int*)&idx, &n) < 0)
         err_decode_exception("Error decoding list header", idx);
@@ -137,13 +138,13 @@ list<Alloc>::list(const char *buf, uintptr_t& idx, size_t size, const Alloc& a_a
             throw err_decode_exception("Not a NIL list!", idx);
         idx++;
     }
-    BOOST_ASSERT((size_t)idx <= size);
+    assert((size_t)idx <= size);
 }
 
 template <class Alloc>
 void list<Alloc>::encode(char* buf, uintptr_t& idx, size_t size) const
 {
-    BOOST_ASSERT(initialized());
+    assert(initialized());
     char* s = buf + idx;
     if (empty()) {
         put8(s,ERL_NIL_EXT);
@@ -164,7 +165,7 @@ void list<Alloc>::encode(char* buf, uintptr_t& idx, size_t size) const
         put8(s,ERL_NIL_EXT);
     }
     idx++;
-    BOOST_ASSERT((size_t)idx <= size);
+    assert((size_t)idx <= size);
 }
 
 template <class Alloc>
@@ -184,7 +185,7 @@ list<Alloc> list<Alloc>::tail(size_t idx) const
 template <class Alloc>
 void list<Alloc>::push_back(const eterm<Alloc>& a)
 {
-    BOOST_ASSERT(a.initialized());
+    assert(a.initialized());
     if (unlikely(!m_blob)) {
         m_blob = new blob_t(sizeof(header_t) + sizeof(cons_t), this->get_allocator());
         header_t* hd = header();
@@ -197,7 +198,7 @@ void list<Alloc>::push_back(const eterm<Alloc>& a)
         p->next = NULL;
         return;
     }
-    BOOST_ASSERT(!initialized());
+    assert(!initialized());
     header_t* hd = header();
     bool has_space = hd->size < hd->alloc_size;
     cons_t* p = has_space ? &hd->head[hd->size] : this->get_t_allocator().allocate(1);
@@ -266,7 +267,7 @@ bool list<Alloc>::match(const eterm<Alloc>& pattern, varbind<Alloc>* binding) co
         if (!it1->match(*it2, binding))
             return false;
 
-    BOOST_ASSERT(it1 == end1 && it2 == end2);
+    assert(it1 == end1 && it2 == end2);
     return true;
 }
 

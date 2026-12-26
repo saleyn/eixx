@@ -26,6 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
+#include <cassert>
 #include <eixx/marshal/endian.hpp>
 #include <ei.h>
 
@@ -84,7 +85,7 @@ port<Alloc>::port(const char *buf, uintptr_t& idx, [[maybe_unused]] size_t size,
     init(l_node, id, cre, a_alloc);
 
     idx += static_cast<uintptr_t>(s - s0);
-    BOOST_ASSERT((size_t)idx <= size);
+    assert((size_t)idx <= size);
 }
 
 template <class Alloc>
@@ -129,7 +130,7 @@ void port<Alloc>::encode(char* buf, uintptr_t& idx, [[maybe_unused]] size_t size
 #endif
 
     idx += static_cast<uintptr_t>(s - s0);
-    BOOST_ASSERT((size_t)idx <= size);
+    assert((size_t)idx <= size);
 }
 
 } // namespace marshal

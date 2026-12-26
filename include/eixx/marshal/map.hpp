@@ -25,13 +25,12 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _IMPL_MAP_HPP_
-#define _IMPL_MAP_HPP_
+#pragma once
 
 #include <ostream>
 #include <initializer_list>
 #include <map>
-#include <boost/assert.hpp>
+#include <cassert>
 #include <eixx/marshal/alloc_base.hpp>
 #include <eixx/marshal/varbind.hpp>
 #include <eixx/marshal/visit.hpp>
@@ -96,7 +95,7 @@ public:
     }
 
     map(const char* buf, uintptr_t& idx, size_t size, const Alloc& a_alloc = Alloc()) {
-        BOOST_ASSERT(idx <= INT_MAX);
+        assert(idx <= INT_MAX);
         int arity;
         if (ei_decode_map_header(buf, (int*)&idx, &arity) < 0)
             err_decode_exception("Error decoding tuple header", idx);
@@ -107,7 +106,7 @@ public:
             auto val = eterm<Alloc>(buf, idx, size, a_alloc);
             m->emplace(std::make_pair(key, val));
         }
-        BOOST_ASSERT((size_t)idx <= size);
+        assert((size_t)idx <= size);
     }
 
     ~map() {
@@ -174,7 +173,7 @@ public:
     bool operator<  (const map<Alloc>& rhs) const {
         if (size() < rhs.size()) return true;
         if (size() > rhs.size()) return false;
-        BOOST_ASSERT(size() == rhs.size());
+        assert(size() == rhs.size());
         auto it1  = begin();
         auto it2  = rhs.begin();
         auto end1 = end();
@@ -195,7 +194,7 @@ public:
 
     /** Size of buffer needed to hold the encoded map. */
     size_t encode_size() const {
-        BOOST_ASSERT(m_blob);
+        assert(m_blob);
         size_t result = 5;
         for (const_iterator it = begin(), iend = end(); it != iend; ++it) {
             result += visit_eterm_encode_size_calc<Alloc>().apply_visitor(it->first);  // key
@@ -205,8 +204,8 @@ public:
     }
 
     void encode(char* buf, uintptr_t& idx, size_t size) const {
-        BOOST_ASSERT(m_blob);
-        BOOST_ASSERT(idx <= INT_MAX);
+        assert(m_blob);
+        assert(idx <= INT_MAX);
         size_t arity = this->size();
         if (arity > INT_MAX)
             throw err_encode_exception("MAP_EXT arity exceeds maximum supported");
@@ -217,7 +216,7 @@ public:
             visit_eterm_encoder val_visitor(buf, idx, size);
             val_visitor.apply_visitor(it->second);
         }
-        BOOST_ASSERT((size_t)idx <= size);
+        assert((size_t)idx <= size);
     }
 
     std::ostream& dump(std::ostream& out, const varbind<Alloc>* binding=NULL) const {
@@ -246,4 +245,3 @@ namespace std {
 
 //#include <eixx/marshal/map.hxx>
 
-#endif // _IMPL_MAP_HPP_

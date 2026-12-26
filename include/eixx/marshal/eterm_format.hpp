@@ -26,8 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EI_ETERM_FORMAT_HPP_
-#define _EI_ETERM_FORMAT_HPP_
+#pragma once
 
 #include <eixx/marshal/defaults.hpp>
 
@@ -67,6 +66,4 @@ static void eformat(atom& mod, atom& fun, eterm<Alloc>& args,
 } // namespace eixx
 
 #include <eixx/marshal/eterm_format.hxx>
-
-#endif // _EI_ETERM_FORMAT_HPP_
 
