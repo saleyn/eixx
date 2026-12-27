@@ -159,7 +159,12 @@ create_ref()
             break;
     }
     #ifndef NEWER_REFERENCE_EXT
-    return ref<Alloc>(m_nodename, {mo >> 32, mo & 0xFFFFffff, n >> 32, n & 0xFFFFffff},
+    // m_refid1 is 32 bits wide here, so its high word is always zero. Shifting
+    // it by 32 would be undefined behavior.
+    return ref<Alloc>(m_nodename,
+                      {0u, static_cast<uint32_t>(mo),
+                       static_cast<uint32_t>(n >> 32),
+                       static_cast<uint32_t>(n & 0xFFFFffff)},
                       m_creation, m_allocator);
     #else
     return ref<Alloc>(m_nodename, mo, n, m_creation, m_allocator);
