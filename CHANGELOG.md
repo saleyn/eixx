@@ -75,8 +75,24 @@
   from the node name before the socket path was used.
 - The connection read and write loops are coroutines now. The public
   callback API is unchanged.
+- Mailbox links and monitors did not work. Link, unlink, and monitor
+  control messages were queued but never applied, so a closing mailbox sent
+  no exit signals. The control messages are applied now, when the receiving
+  mailbox consumes its queue or closes. `link()` and `unlink()` also sent the
+  wrong message type.
+- `basic_otp_node::send_monitor` returned a reference to a local, so
+  `monitor()` read freed memory.
 
 ### Changes
+
+- `basic_otp_mailbox::monitor()` returns the monitor reference, so it can be
+  passed to `demonitor()`. Existing callers that ignore the result still
+  compile.
+- Added `docs/linking-and-monitoring.md`, a guide to linking and monitoring
+  mailboxes.
+- `test-perf` builds on every platform and runs as a ctest smoke test. It
+  uses `std::chrono` instead of POSIX `getrusage`, and returns a non-zero
+  status when a correctness check fails.
 
 - A UDS connection that fails is now reported through the node's connect
   failure callback. Before, `connect` threw `std::runtime_error`. The connect

@@ -29,6 +29,8 @@ The connectivity library implements a richer set of features than
 what's available in erl_interface - it fully supports process
 linking and monitoring.  The library is fully asynchronous and allows
 handling many connections and mailboxes in one OS thread.
+See [docs/linking-and-monitoring.md](docs/linking-and-monitoring.md) for how
+to link and monitor mailboxes.
 
 The library depends on standalone Asio (http://think-async.com/Asio), which
 CMake fetches for the default `asio` transport, and on erl_interface, which is

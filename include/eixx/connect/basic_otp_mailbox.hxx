@@ -149,55 +149,53 @@ match(const eterm<Alloc>& a_pattern, varbind* a_binding)
 */
 
 template <typename Alloc, typename Mutex>
-void basic_otp_mailbox<Alloc, Mutex>::
-do_deliver(transport_msg<Alloc>* a_msg)
+bool basic_otp_mailbox<Alloc, Mutex>::
+take_link_message(transport_msg<Alloc>* a_msg)
 {
-    try {
-        switch (a_msg->type()) {
-            case transport_msg<Alloc>::LINK:
-                assert(a_msg->recipient_pid() == self());
-                m_links.insert(a_msg->sender_pid());
-                delete a_msg;
-                return;
+  try {
+    switch (a_msg->type()) {
+      case transport_msg<Alloc>::LINK:
+        assert(a_msg->recipient_pid() == self());
+        m_links.insert(a_msg->sender_pid());
+        break;
 
-            case transport_msg<Alloc>::UNLINK:
-                assert(a_msg->recipient_pid() == self());
-                m_links.erase(a_msg->sender_pid());
-                delete a_msg;
-                return;
+      case transport_msg<Alloc>::UNLINK:
+        assert(a_msg->recipient_pid() == self());
+        m_links.erase(a_msg->sender_pid());
+        break;
 
-            case transport_msg<Alloc>::MONITOR_P:
-                assert((a_msg->recipient().type() == PID && a_msg->recipient_pid() == self())
-                           || a_msg->recipient().to_atom() == m_name);
-                m_monitors.insert(
-                    std::pair<ref<Alloc>, epid<Alloc> >(a_msg->get_ref(), a_msg->sender_pid()));
-                delete a_msg;
-                return;
+      case transport_msg<Alloc>::MONITOR_P:
+        assert((a_msg->recipient().type() == PID && a_msg->recipient_pid() == self())
+                   || a_msg->recipient().to_atom() == m_name);
+        m_monitors.insert(
+            std::pair<ref<Alloc>, epid<Alloc> >(a_msg->get_ref(), a_msg->sender_pid()));
+        break;
 
-            case transport_msg<Alloc>::DEMONITOR_P:
-                m_monitors.erase(a_msg->get_ref());
-                delete a_msg;
-                return;
+      case transport_msg<Alloc>::DEMONITOR_P:
+        m_monitors.erase(a_msg->get_ref());
+        break;
 
-            case transport_msg<Alloc>::MONITOR_P_EXIT:
-                m_monitors.erase(a_msg->get_ref());
-                m_queue.push_back(a_msg);
-                break;
+      case transport_msg<Alloc>::MONITOR_P_EXIT:
+        m_monitors.erase(a_msg->get_ref());
+        return false;
 
-            case transport_msg<Alloc>::EXIT2:
-            case transport_msg<Alloc>::EXIT2_TT:
-                assert(a_msg->recipient_pid() == self());
-                m_links.erase(a_msg->sender_pid());
-                m_queue.push_back(a_msg);
-                break;
+      case transport_msg<Alloc>::EXIT:
+      case transport_msg<Alloc>::EXIT_TT:
+      case transport_msg<Alloc>::EXIT2:
+      case transport_msg<Alloc>::EXIT2_TT:
+        assert(a_msg->recipient_pid() == self());
+        m_links.erase(a_msg->sender_pid());
+        return false;
 
-            default:
-                m_queue.push_back(a_msg);
-        }
-    } catch (std::exception& e) {
-        a_msg->set_error_flag();
-        m_queue.push_back(a_msg);
+      default:
+        return false;
     }
+  } catch (std::exception&) {
+    a_msg->set_error_flag();
+    return false;
+  }
+  delete a_msg;
+  return true;
 }
 
 template <typename Alloc, typename Mutex>

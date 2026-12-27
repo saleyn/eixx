@@ -55,6 +55,10 @@ struct async_queue : std::enable_shared_from_this<async_queue<T, Alloc>>
 
     using async_handler =
         std::function<bool (T&, const std::error_code& ec)>;
+
+  /// Called for each item taken from the queue. Returns true if the item was
+  /// consumed; the filter then owns it and it is not returned to a caller.
+  using consume_filter = std::function<bool (T&)>;
 private:
     ::eixx::transport::io_context& m_io;
     queue_type                 m_queue;
@@ -69,22 +73,29 @@ private:
     mutable std::mutex         m_pending_mutex;
     std::deque<T>              m_pending;
     std::vector<T>             m_scratch;
+  consume_filter             m_filter;
 
-    /// Takes the next item, refilling m_pending from m_queue in one batch when
-    /// it is empty. Returns false if no item is available.
-    bool take_one(T& a_value) {
+  /// Takes the next item that the filter does not consume, refilling
+  /// m_pending from m_queue in one batch when it is empty. Returns false if
+  /// no such item is available. The filter runs outside m_pending_mutex.
+  bool take_one(T& a_value) {
+    while (true) {
+      {
         std::lock_guard<std::mutex> l_lock(m_pending_mutex);
         if (m_pending.empty()) {
-            std::size_t l_n = m_queue.pop_bulk(m_scratch.data(), m_scratch.size());
-            for (std::size_t i = 0; i < l_n; ++i)
-                m_pending.push_back(std::move(m_scratch[i]));
+          std::size_t l_n = m_queue.pop_bulk(m_scratch.data(), m_scratch.size());
+          for (std::size_t i = 0; i < l_n; ++i)
+            m_pending.push_back(std::move(m_scratch[i]));
         }
         if (m_pending.empty())
-            return false;
+          return false;
         a_value = std::move(m_pending.front());
         m_pending.pop_front();
+      }
+      if (!m_filter || !m_filter(a_value))
         return true;
     }
+  }
 
     /// True if an item is pending or queued. Approximate, like queue empty().
     bool has_items() const {
@@ -198,6 +209,12 @@ public:
     bool dequeue(T& value) {
         return take_one(value);
     }
+
+  /// Sets the filter that consumes items before they reach a caller.
+  void filter(const consume_filter& a_filter) { m_filter = a_filter; }
+
+  /// Returns the filter set by filter(), or an empty function.
+  const consume_filter& filter() const { return m_filter; }
 
     /// Call \a a_on_data handler asyncronously on next message in the queue.
     ///

@@ -5,8 +5,9 @@
 .kdev4/
 .project
 .cmake-args*
+.claude/
 build
 inst
 test/.kdev4/
 test/test.kdev4
-
+graphify-out/

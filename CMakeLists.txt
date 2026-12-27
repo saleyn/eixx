@@ -299,6 +299,7 @@ set_directory_properties(
 enable_testing()
 
 add_test(test-eixx test/test-eterm)
+add_test(test-perf test/test-perf -i 1000)
 if(NOT EIXX_MARSHAL_ONLY)
   add_test(test-connect test/test-connect)
   add_test(test-lockfree test/test-lockfree)

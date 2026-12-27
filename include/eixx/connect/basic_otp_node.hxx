@@ -142,7 +142,7 @@ ref<Alloc> basic_otp_node<Alloc, Mutex, Transport>::
 create_ref()
 {
     uint_fast64_t      n;
-    decltype(m_refid1) mo;
+    typename decltype(m_refid1)::value_type mo;
 
     while (true) {
         mo = m_refid1.load(std::memory_order_consume);
@@ -434,7 +434,7 @@ send_unlink(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
 }
 
 template <typename Alloc, typename Mutex, typename Transport>
-const ref<Alloc>& basic_otp_node<Alloc, Mutex, Transport>::
+ref<Alloc> basic_otp_node<Alloc, Mutex, Transport>::
 send_monitor(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
 {
     transport_msg<Alloc> tm;

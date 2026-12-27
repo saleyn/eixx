@@ -374,7 +374,7 @@ public:
 
     /// @throws err_no_process
     /// @throws err_connection
-    const ref<Alloc>&
+    ref<Alloc>
     send_monitor(const epid<Alloc>& a_from, const epid<Alloc>& a_to_pid);
 
     /// Demonitor the \a a_to pid monitored by \a a_from pid using \a a_ref reference.

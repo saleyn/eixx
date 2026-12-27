@@ -109,7 +109,10 @@ private:
     std::shared_ptr<queue_type>       m_queue;
     system_clock::time_point            m_time_freed;   // Cache time of this mbox
 
-    void do_deliver(transport_msg<Alloc>* a_msg);
+  /// Applies a link or monitor control message to this mailbox. Returns true
+  /// if the message was consumed (and deleted). Other messages are returned
+  /// to the caller unchanged.
+  bool take_link_message(transport_msg<Alloc>* a_msg);
 
     void name(const atom& a_name) { m_name = a_name; }
 
@@ -129,7 +132,11 @@ public:
         , m_node(a_node), m_self(a_self)
         , m_name(a_name)
         , m_queue(new queue_type(m_io_context, a_queue_size, a_alloc))
-    {}
+  {
+    m_queue->filter([this](transport_msg<Alloc>* a_msg) {
+      return this->take_link_message(a_msg);
+    });
+  }
 
     ~basic_otp_mailbox() { close(); }
 
@@ -365,7 +372,7 @@ public:
             return;
         if (m_links.find(a_to) != m_links.end())
             return;
-        m_node.link(self(), a_to);
+        m_node.send_link(self(), a_to);
         m_links.insert(a_to);
     }
 
@@ -373,17 +380,20 @@ public:
     void unlink(const epid<Alloc>& a_to) {
         if (m_links.erase(a_to) == 0)
             return;
-        m_node.unlink(self(), a_to);
+        m_node.send_unlink(self(), a_to);
     }
 
-    /// Set up a monitor of a remote \a a_target_pid.
-    //const ref<Alloc>& monitor(const epid<Alloc>& a_target_pid) {
-    void monitor(const epid<Alloc>& a_target_pid) {
-        if (self() == a_target_pid)
-            return;
-        const ref<Alloc>& l_ref = m_node.send_monitor(self(), a_target_pid);
-        m_monitors[l_ref] = a_target_pid;
-    }
+  /// Set up a monitor of a remote \a a_target_pid. Returns the reference that
+  /// identifies the monitor: pass it to demonitor(), or compare it with
+  /// get_ref() of a MONITOR_P_EXIT message. Monitoring this mailbox's own pid
+  /// returns an empty reference and sets up nothing.
+  ref<Alloc> monitor(const epid<Alloc>& a_target_pid) {
+    if (self() == a_target_pid)
+      return ref<Alloc>();
+    ref<Alloc> l_ref = m_node.send_monitor(self(), a_target_pid);
+    m_monitors[l_ref] = a_target_pid;
+    return l_ref;
+  }
 
     /// Demonitor the pid monitored using \a a_ref reference.
     void demonitor(const ref<Alloc>& a_ref) {
