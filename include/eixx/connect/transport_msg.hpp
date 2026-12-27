@@ -26,8 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_TRANSPORT_MSG_HPP_
-#define _EIXX_TRANSPORT_MSG_HPP_
+#pragma once
 
 #include <eixx/marshal/eterm.hpp>
 #include <eixx/util/common.hpp>
@@ -473,4 +472,3 @@ namespace std {
     }
 } // namespace std
 
-#endif // _EIXX_TRANSPORT_MSG_HPP_

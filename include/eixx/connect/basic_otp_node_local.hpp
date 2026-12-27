@@ -29,8 +29,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_OTP_NODE_LOCAL_HPP_
-#define _EIXX_OTP_NODE_LOCAL_HPP_
+#pragma once
 
 #include <string>
 #include <eixx/marshal/atom.hpp>
@@ -95,4 +94,3 @@ protected:
 } // namespace connect
 } // namespace eixx
 
-#endif // _EIXX_OTP_NODE_LOCAL_HPP_

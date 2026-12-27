@@ -26,12 +26,10 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _IMPL_TUPLE_HPP_
-#define _IMPL_TUPLE_HPP_
+#pragma once
 
 #include <ostream>
 #include <initializer_list>
-#include <boost/static_assert.hpp>
 #include <eixx/marshal/alloc_base.hpp>
 #include <eixx/marshal/varbind.hpp>
 #include <eixx/marshal/visit.hpp>
@@ -50,11 +48,11 @@ class tuple {
     // We store tuple's effective size in last element. The size is value+1, so 
     // that we can distinguish initialized empty tuple {} from an uinitialized tuple.
     void   set_init_size(size_t n) {
-        BOOST_ASSERT(m_blob);
+        assert(m_blob);
         new (&m_blob->data()[m_blob->size()-1]) eterm<Alloc>(n+1);
     }
     size_t get_init_size() const {
-        BOOST_ASSERT(m_blob);
+        assert(m_blob);
         return static_cast<size_t>(m_blob->data()[m_blob->size()-1].to_long()-1);
     }
 
@@ -71,7 +69,7 @@ class tuple {
 protected:
     template <typename V>
     void init_element(size_t i, const V& v) {
-        BOOST_ASSERT(m_blob && i < size());
+        assert(m_blob && i < size());
         new (&m_blob->data()[i]) eterm<Alloc>(v);
     }
 
@@ -98,7 +96,7 @@ public:
     }
 
     tuple(const tuple<Alloc>& a) : m_blob(a.m_blob) {
-        BOOST_ASSERT(a.initialized());
+        assert(a.initialized());
         m_blob->inc_rc();
     }
 
@@ -177,18 +175,18 @@ public:
     }
 
     const eterm<Alloc>& operator[] (size_t idx) const {
-        BOOST_ASSERT(m_blob && idx < size());
+        assert(m_blob && idx < size());
         return m_blob->data()[idx];
     }
 
     eterm<Alloc>& operator[] (size_t idx) {
-        BOOST_ASSERT(m_blob && idx < size());
+        assert(m_blob && idx < size());
         return m_blob->data()[idx];
     }
 
     template <typename T>
     void push_back(const T& t) {
-        BOOST_ASSERT(m_blob);
+        assert(m_blob);
         if (initialized())
             throw err_invalid_term("Attempt to change immutable tuple!");
         size_t i = get_init_size();
@@ -196,17 +194,17 @@ public:
         set_init_size(i+1);
     }
 
-    size_t size() const { BOOST_ASSERT(m_blob); return m_blob->size()-1; } // Last element is filled size
+    size_t size() const { assert(m_blob); return m_blob->size()-1; } // Last element is filled size
 
     bool   initialized()   const   { return size() == get_init_size(); }
 
-    iterator       begin()         { BOOST_ASSERT(m_blob); return m_blob->data();   }
-    iterator       end()           { BOOST_ASSERT(m_blob); return &m_blob->data()[m_blob->size()-1]; }
-    const_iterator begin() const   { BOOST_ASSERT(m_blob); return m_blob->data();   }
-    const_iterator end()   const   { BOOST_ASSERT(m_blob); return &m_blob->data()[m_blob->size()-1]; }
+    iterator       begin()         { assert(m_blob); return m_blob->data();   }
+    iterator       end()           { assert(m_blob); return &m_blob->data()[m_blob->size()-1]; }
+    const_iterator begin() const   { assert(m_blob); return m_blob->data();   }
+    const_iterator end()   const   { assert(m_blob); return &m_blob->data()[m_blob->size()-1]; }
 
     size_t encode_size() const {
-        BOOST_ASSERT(initialized());
+        assert(initialized());
         size_t result = size() <= 0xff ? 2 : 5;
         for (const_iterator it = begin(), iend = end(); it != iend; ++it)
             result += visit_eterm_encode_size_calc<Alloc>().apply_visitor(*it);
@@ -361,4 +359,3 @@ namespace std {
 
 #include <eixx/marshal/tuple.hxx>
 
-#endif // _IMPL_TUPLE_HPP_

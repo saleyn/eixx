@@ -25,10 +25,9 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_ETERM_BASE_HPP_
-#define _EIXX_ETERM_BASE_HPP_
+#pragma once
 
-#include <boost/noncopyable.hpp>
+#include <cassert>
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/util/common.hpp>
 #include <iostream>
@@ -49,7 +48,7 @@ namespace marshal {
 
     /// The base allocator that can be used to inherit from
     /// by classes that need custom allocation.  When used as a base
-    /// class this class should not consume any memory due to 
+    /// class this class should not consume any memory due to
     /// empty base class optimization.
     template <typename T, typename Alloc>
     class alloc_base : private alloc_base_impl<T, Alloc>::alloc_impl {
@@ -74,8 +73,8 @@ namespace marshal {
 
     /// \brief Reference-counted blob of memory to store the object of type T.
     template<typename T, typename Alloc>
-    class blob : private boost::noncopyable
-               , public std::allocator_traits<Alloc>::template rebind_alloc<T>
+    class blob
+               : public std::allocator_traits<Alloc>::template rebind_alloc<T>
     {
         using base_t       = typename std::allocator_traits<Alloc>::template rebind_alloc<T>;
         using blob_alloc_t = typename std::allocator_traits<Alloc>::template rebind_alloc<blob<T,Alloc>>;
@@ -93,6 +92,9 @@ namespace marshal {
         /// std::unique_ptr:
         template <typename U> friend struct std::default_delete;
     public:
+        blob(const blob&) = delete;
+        blob& operator=(const blob&) = delete;
+
         blob(const Alloc& a = Alloc())
             : base_t(a), m_rc(1), m_size(0), m_data(NULL)
         {}
@@ -100,10 +102,10 @@ namespace marshal {
         /// Allocate storage for \a n items if size sizeof(T).
         blob(size_t n, const Alloc& a = Alloc())
             : base_t(a), m_rc(1), m_size(n), m_data(this->allocate(n)) {
-            BOOST_ASSERT(m_data != NULL);
+            assert(m_data != NULL);
         }
 
-        /// Decrement reference count and release internal storage 
+        /// Decrement reference count and release internal storage
         /// when reference count reaches 0. If \a immediate is <tt>false</tt>
         /// and reference count decrements to 0 the object deletion is not done.
         /// @return true is object was deleted or was supposed to be deleted
@@ -118,7 +120,7 @@ namespace marshal {
         /// Destructs the object.  This method is to be invoked by caller
         /// after a preceding call to release(false) returned true.
         void free() {
-            BOOST_ASSERT(m_rc == 0);
+            assert(m_rc == 0);
             delete this;
         }
 
@@ -144,19 +146,17 @@ namespace marshal {
         /// This method overrides the new() operator for this class
         /// so that the blob memory is taken from the Alloc allocator.
         static void* operator new([[maybe_unused]] size_t sz) {
-            BOOST_ASSERT(sz == sizeof(blob<T,Alloc>));
+            assert(sz == sizeof(blob<T,Alloc>));
             return get_blob_alloc().allocate(1);
         }
 
         /// This method overrides the new() operator for this class
         /// so that the blob memory is released to the Alloc allocator.
         static void operator delete(void* p, [[maybe_unused]] size_t sz) {
-            BOOST_ASSERT(sz == sizeof(blob<T,Alloc>));
+            assert(sz == sizeof(blob<T,Alloc>));
             get_blob_alloc().deallocate(static_cast<blob<T,Alloc>*>(p), 1);
         }
     };
 
 } // namespace marshal
 } // namespace eixx
-
-#endif // _EIXX_ETERM_BASE_HPP_

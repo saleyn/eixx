@@ -25,9 +25,9 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_ETERM_HPP_
-#define _EIXX_ETERM_HPP_
+#pragma once
 
+#include <cassert>
 #include <eixx/config.h>
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/marshal/eterm.hpp>
@@ -55,20 +55,18 @@ typedef marshal::eterm_pattern_matcher<allocator_t>  eterm_pattern_matcher;
 typedef marshal::eterm_pattern_action<allocator_t>   eterm_pattern_action;
 
 namespace detail {
-    BOOST_STATIC_ASSERT(sizeof(eterm)     == (ALIGNOF_UINT64_T > sizeof(int) ? ALIGNOF_UINT64_T : sizeof(int)) + sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(atom)      <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(string)    <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(binary)    <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(epid)      <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(port)      <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(ref)       <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(tuple)     <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(list)      <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(map)       <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(trace)     <= sizeof(uint64_t));
-    BOOST_STATIC_ASSERT(sizeof(var)       == sizeof(uint64_t));
+    static_assert(sizeof(eterm)     == (ALIGNOF_UINT64_T > sizeof(int) ? ALIGNOF_UINT64_T : sizeof(int)) + sizeof(uint64_t));
+    static_assert(sizeof(atom)      <= sizeof(uint64_t));
+    static_assert(sizeof(string)    <= sizeof(uint64_t));
+    static_assert(sizeof(binary)    <= sizeof(uint64_t));
+    static_assert(sizeof(epid)      <= sizeof(uint64_t));
+    static_assert(sizeof(port)      <= sizeof(uint64_t));
+    static_assert(sizeof(ref)       <= sizeof(uint64_t));
+    static_assert(sizeof(tuple)     <= sizeof(uint64_t));
+    static_assert(sizeof(list)      <= sizeof(uint64_t));
+    static_assert(sizeof(map)       <= sizeof(uint64_t));
+    static_assert(sizeof(trace)     <= sizeof(uint64_t));
+    static_assert(sizeof(var)       == sizeof(uint64_t));
 } // namespace detail
 
 } // namespace eixx
-
-#endif

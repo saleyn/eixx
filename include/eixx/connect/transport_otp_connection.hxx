@@ -24,9 +24,9 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_TRANSPORT_OTP_CONNECTION_IPP_
-#define _EIXX_TRANSPORT_OTP_CONNECTION_IPP_
+#pragma once
 
+#include <cassert>
 #include <eixx/connect/transport_otp_connection_tcp.hpp>
 #include <eixx/connect/transport_otp_connection_uds.hpp>
 #include <eixx/marshal/endian.hpp>
@@ -49,11 +49,10 @@ const char   connection<Handler, Alloc>::s_header_magic = static_cast<char>(132)
 template <class Handler, class Alloc>
 const eterm<Alloc> connection<Handler, Alloc>::s_null_cookie;
 
-
 template <class Handler, class Alloc>
 typename connection<Handler, Alloc>::pointer
 connection<Handler, Alloc>::create(
-    boost::asio::io_service& a_svc,
+    ::eixx::transport::io_context& a_svc,
     Handler*            a_h,
     uint32_t            a_this_creation,
     atom                a_this_node,
@@ -61,7 +60,7 @@ connection<Handler, Alloc>::create(
     atom                a_cookie,
     const Alloc&        a_alloc)
 {
-    BOOST_ASSERT(a_this_node.to_string().find('@') != std::string::npos);
+    assert(a_this_node.to_string().find('@') != std::string::npos);
 
     std::string addr(a_node.to_string());
 
@@ -73,6 +72,9 @@ connection<Handler, Alloc>::create(
                 THROW_RUNTIME_ERROR("Invalid node name " << a_node);
             break;
         case UDS:
+#if !EIXX_HAS_UDS
+            THROW_RUNTIME_ERROR("UDS transport is not available on this platform: " << a_node);
+#endif
             if (addr.find_last_of('/') == std::string::npos)
                 THROW_RUNTIME_ERROR("Invalid node name " << a_node);
             break;
@@ -83,11 +85,13 @@ connection<Handler, Alloc>::create(
     pointer p;
     switch (con_type) {
         case TCP:  p.reset(new tcp_connection<Handler, Alloc>(a_svc, a_h, a_alloc));  break;
+#if EIXX_HAS_UDS
         case UDS:  p.reset(new uds_connection<Handler, Alloc>(a_svc, a_h, a_alloc));  break;
+#endif
         default:   THROW_RUNTIME_ERROR("Not implemented! (proto=" << con_type << ')');
     }
 
-    p->connect(a_this_creation, a_this_node, a_node, a_cookie);
+    p->connect(a_this_creation, a_this_node, atom(addr), a_cookie);
     return p;
 }
 
@@ -101,70 +105,16 @@ connection<Handler, Alloc>::parse_connection_type(std::string& s)
     std::string a = s.substr(0, pos);
     const char* types[] = {"UNDEFINED", "tcp", "uds"};
     for (size_t i=1; i < sizeof(types)/sizeof(char*); ++i)
-        if (boost::iequals(a, types[i])) {
+        if (iequals_ascii(a, types[i])) {
             s = s.substr(pos+1);
             return static_cast<connection_type>(i);
         }
     THROW_RUNTIME_ERROR("Unknown connection type: " << s);
 }
 
-// NOTE: This is somewhat ugly because addition of new connection types
-// requires modification of async_read() and async_write() functions by
-// adding case statements.  However, there doesn't seem to be a way of
-// handling it more generically because the socket type is statically
-// defined in ASIO and boost::asio::async_read()/async_write() funcations
-// are template specialized for each socket type. Consequently we
-// resolve invocation of the right async function by using a switch statement.
-
-template <class Handler, class Alloc>
-template <class MutableBuffers, class CompletionCondition, class ReadHandler>
-void connection<Handler, Alloc>::async_read(
-    const MutableBuffers& b, const CompletionCondition& c, ReadHandler h)
-{
-    switch (m_type) {
-        case TCP: {
-            boost::asio::ip::tcp::socket& s =
-                reinterpret_cast<tcp_connection<Handler, Alloc>*>(this)->socket();
-            boost::asio::async_read(s, b, c, h);
-            break;
-        }
-        case UDS: {
-            boost::asio::local::stream_protocol::socket& s =
-                reinterpret_cast<uds_connection<Handler, Alloc>*>(this)->socket();
-            boost::asio::async_read(s, b, c, h);
-            break;
-        }
-        default:
-            THROW_RUNTIME_ERROR("async_read: Not implemented! (type=" << m_type << ')');
-    }
-}
-
-template <class Handler, class Alloc>
-template <class MutableBuffers, class CompletionCondition, class ReadHandler>
-void connection<Handler, Alloc>::async_write(
-    const MutableBuffers& b, const CompletionCondition& c, ReadHandler h)
-{
-    switch (m_type) {
-        case TCP: {
-            boost::asio::ip::tcp::socket& s =
-                reinterpret_cast<tcp_connection<Handler, Alloc>*>(this)->socket();
-            boost::asio::async_write(s, b, c, h);
-            break;
-        }
-        case UDS: {
-            boost::asio::local::stream_protocol::socket& s =
-                reinterpret_cast<uds_connection<Handler, Alloc>*>(this)->socket();
-            boost::asio::async_write(s, b, c, h);
-            break;
-        }
-        default:
-            THROW_RUNTIME_ERROR("async_write: Not implemented! (type=" << m_type << ')');
-    }
-}
-
 template <class Handler, class Alloc>
 void connection<Handler, Alloc>::
-handle_write(const boost::system::error_code& err)
+handle_write(const std::error_code& err)
 {
     if (m_connection_aborted) {
         if (unlikely(verbose() >= VERBOSE_TRACE))
@@ -182,18 +132,18 @@ handle_write(const boost::system::error_code& err)
         // We use operation_aborted as a user-initiated connection reset,
         // therefore check to substitute the error since bytes_transferred == 0
         // means a connection loss.
-        boost::system::error_code e = err == boost::asio::error::operation_aborted
-            ? boost::asio::error::not_connected : err;
+        std::error_code e = err == std::errc::operation_canceled
+            ? std::make_error_code(std::errc::not_connected) : err;
         stop(e);
         return;
     }
     auto& q = m_out_msg_queue[writing_queue()];
     for (auto it  = q.begin(), end = q.end(); it != end; ++it) {
-        const char* p = boost::asio::buffer_cast<const char*>(*it);
+        const char* p = reinterpret_cast<const char*>((*it).data());
         // Don't forget to adjust for the header magic byte.
-        BOOST_ASSERT(*(p - 1) == s_header_magic);
+        assert(*(p - 1) == s_header_magic);
         m_allocator.deallocate(
-            const_cast<char*>(p-1), boost::asio::buffer_size(*it)+1);
+            const_cast<char*>(p-1), (*it).size()+1);
     }
     m_out_msg_queue[writing_queue()].clear();
     m_is_writing = false;
@@ -202,7 +152,7 @@ handle_write(const boost::system::error_code& err)
 
 template <class Handler, class Alloc>
 void connection<Handler, Alloc>::
-handle_read(const boost::system::error_code& err, size_t bytes_transferred)
+handle_read(const std::error_code& err, size_t bytes_transferred)
 {
     if (unlikely(verbose() >= VERBOSE_WIRE)) {
         std::stringstream s;
@@ -228,9 +178,9 @@ handle_read(const boost::system::error_code& err, size_t bytes_transferred)
         // We use operation_aborted as a user-initiated connection reset,
         // therefore check to substitute the error since bytes_transferred == 0
         // means a connection loss.
-        boost::system::error_code e =
-            err == boost::asio::error::operation_aborted && bytes_transferred == 0
-            ? boost::asio::error::not_connected : err;
+        std::error_code e =
+            err == std::errc::operation_canceled && bytes_transferred == 0
+            ? std::make_error_code(std::errc::not_connected) : err;
         stop(e);
         return;
     }
@@ -255,7 +205,15 @@ handle_read(const boost::system::error_code& err, size_t bytes_transferred)
         }
     }
 
-    auto need_bytes = m_packet_size + s_header_size - rd_length();
+  // Signed on purpose: the buffer can hold more than one complete packet,
+  // so the difference is negative. With unsigned arithmetic it wrapped to a
+  // huge value and the loop below never ran.
+  auto need_bytes_left = [this]() -> long {
+    return m_got_header
+      ? static_cast<long>(m_packet_size + s_header_size) - static_cast<long>(rd_length())
+      : static_cast<long>(s_header_size) - static_cast<long>(rd_length());
+  };
+  long need_bytes = need_bytes_left();
 
     /*
     if (unlikely(verbose() >= VERBOSE_WIRE))
@@ -300,16 +258,17 @@ handle_read(const boost::system::error_code& err, size_t bytes_transferred)
         m_got_header  = rd_length() >= long(s_header_size);
         if (m_got_header) {
             m_packet_size = cast_be<uint32_t>(m_rd_ptr);
-            need_bytes    = m_packet_size + s_header_size - rd_length();
+            need_bytes    = need_bytes_left();
         }
     }
+  if (!m_got_header) need_bytes = need_bytes_left();
     bool crunched = false;
 
     if (m_rd_ptr == m_rd_end) {
         m_rd_ptr = &m_rd_buf[0];
         m_rd_end = m_rd_ptr;
         m_packet_size = s_header_size;
-        need_bytes    = m_packet_size;
+        need_bytes    = static_cast<long>(m_packet_size);
     } else if ((m_rd_ptr - (&m_rd_buf[0] + s_header_size)) > 0) {
         // Crunch the buffer by copying leftover bytes to the beginning of the buffer.
         const size_t len = static_cast<uintptr_t>(m_rd_end - m_rd_ptr);
@@ -335,12 +294,41 @@ handle_read(const boost::system::error_code& err, size_t bytes_transferred)
         m_handler->report_status(REPORT_INFO, s.str());
     }
 
-    boost::asio::mutable_buffers_1 buffers(m_rd_end, rd_capacity());
-    async_read(
-        buffers, boost::asio::transfer_at_least(need_bytes),
-        std::bind(&connection<Handler, Alloc>::handle_read, this->shared_from_this(),
-            std::placeholders::_1,
-            std::placeholders::_2));
+  // read_loop() performs the next read with this minimum size.
+  m_read_need = static_cast<std::size_t>(need_bytes > 0 ? need_bytes : 1);
+}
+
+template <class Handler, class Alloc>
+::eixx::transport::task<void> connection<Handler, Alloc>::
+read_loop([[maybe_unused]] std::shared_ptr<connection> a_self)
+{
+  for (;;) {
+    std::span<std::byte> l_buf = ::eixx::transport::bytes_of(m_rd_end, rd_capacity());
+    std::error_code ec;
+    std::size_t     n = 0;
+    try {
+      n = co_await stream_read_at_least(l_buf, m_read_need);
+    } catch (const std::system_error& e) {
+      ec = util::to_std_error(e.code());
+    }
+    handle_read(ec, n);
+    if (ec || m_connection_aborted)
+      co_return;
+  }
+}
+
+template <class Handler, class Alloc>
+::eixx::transport::task<void> connection<Handler, Alloc>::
+write_loop([[maybe_unused]] std::shared_ptr<connection> a_self,
+           std::deque<std::span<const std::byte>> a_buffers)
+{
+  std::error_code ec;
+  try {
+    co_await stream_write_all(a_buffers);
+  } catch (const std::system_error& e) {
+    ec = util::to_std_error(e.code());
+  }
+  handle_write(ec);
 }
 
 /// Decode distributed Erlang message.  The message must be fully
@@ -375,10 +363,12 @@ transport_msg_decode(const char *mbuf, size_t len, transport_msg<Alloc>& a_tm)
     tuple<Alloc> cntrl(s, index, len, m_allocator);
 
     long t = cntrl[0].to_long();
-    BOOST_ASSERT(t <= INT_MAX);
+    assert(t <= INT_MAX);
     int msgtype = (int)t;
 
-    if (unlikely(msgtype <= ERL_TICK) || unlikely(msgtype > ERL_MONITOR_P_EXIT))
+    bool l_known = msgtype <= ERL_MONITOR_P_EXIT
+                || msgtype == ERL_UNLINK_ID || msgtype == ERL_UNLINK_ID_ACK;
+    if (unlikely(msgtype <= ERL_TICK) || unlikely(!l_known))
         throw err_decode_exception("Invalid message type", index, msgtype);
 
     static const uint32_t types_with_payload = 1 << ERL_SEND
@@ -386,7 +376,7 @@ transport_msg_decode(const char *mbuf, size_t len, transport_msg<Alloc>& a_tm)
                                              | 1 << ERL_SEND_TT
                                              | 1 << ERL_REG_SEND_TT;
     if (likely((1 << msgtype) & types_with_payload)) {
-        BOOST_ASSERT(index <= INT_MAX);
+        assert(index <= INT_MAX);
         if (unlikely(ei_decode_version(s, (int*)&index, &version)) || unlikely((version != ERL_VERSION_MAGIC)))
             throw err_decode_exception("Invalid message magic number", index, version);
 
@@ -411,10 +401,16 @@ process_message(const char* a_buf, size_t a_size)
             // Reply with TOCK packet
             char* data = allocate(s_header_size);
             bzero(data, s_header_size);
-            boost::asio::const_buffer b(data, s_header_size);
+            std::span<const std::byte> b(reinterpret_cast<const std::byte*>(data), s_header_size);
             do_write(b);
             break;
         }
+        case ERL_UNLINK_ID:
+            send_unlink_id_ack(tm);
+            break;
+        case ERL_UNLINK_ID_ACK:
+            // Acknowledgement of an unlink we did not request: nothing to do.
+            break;
         /*
         case ERL_SEND:
         case ERL_REG_SEND:
@@ -449,6 +445,19 @@ process_message(const char* a_buf, size_t a_size)
 
 template <class Handler, class Alloc>
 void connection<Handler, Alloc>::
+send_unlink_id_ack(const transport_msg<Alloc>& a_tm)
+{
+  const tuple<Alloc>& l_cntrl = a_tm.cntrl();
+  // Received: {UNLINK_ID, Id, From, To}. Reply: {UNLINK_ID_ACK, Id, To, From}.
+  tuple<Alloc> l_ack =
+    tuple<Alloc>::make(ERL_UNLINK_ID_ACK, l_cntrl[1], l_cntrl[3], l_cntrl[2], m_allocator);
+  transport_msg<Alloc> l_msg;
+  l_msg.set(ERL_UNLINK_ID_ACK, l_ack);
+  send(l_msg);
+}
+
+template <class Handler, class Alloc>
+void connection<Handler, Alloc>::
 send(const transport_msg<Alloc>& a_msg)
 {
     if (!check_connected(&a_msg.msg()))
@@ -461,7 +470,7 @@ send(const transport_msg<Alloc>& a_msg)
     size_t sz       = cntrl_sz + msg_sz + 1 /*passthrough*/ + 4 /*len*/;
     char*  data     = allocate(sz);
     char*  s        = data;
-    BOOST_ASSERT(sz-4 <= UINT32_MAX);
+    assert(sz-4 <= UINT32_MAX);
     uint32_t len = (uint32_t)sz - 4;
     put32be(s, len);
     *s++ = ERL_PASS_THROUGH;
@@ -479,13 +488,11 @@ send(const transport_msg<Alloc>& a_msg)
     //if (unlikely(verbose() >= VERBOSE_WIRE))
     //    std::cout << "SEND " << sz << " bytes " << to_binary_string(data, sz) << std::endl;
 
-    boost::asio::const_buffer b(data, sz);
-    m_io_service.post(
+    std::span<const std::byte> b(reinterpret_cast<const std::byte*>(data), sz);
+    ::eixx::transport::post(m_io_context, 
         std::bind(&connection<Handler, Alloc>::do_write, this->shared_from_this(), b));
 }
 
 } // namespace connect
 } // namespace eixx
-
-#endif // _EIXX_TRANSPORT_OTP_CONNECTION_IPP_
 

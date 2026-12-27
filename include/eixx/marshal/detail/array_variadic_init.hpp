@@ -25,8 +25,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_ARRAY_VARIADIC_INIT_HPP_
-#define _EIXX_ARRAY_VARIADIC_INIT_HPP_
+#pragma once
 
 #include <eixx/marshal/eterm.hpp>
 
@@ -61,4 +60,3 @@ namespace detail {
 } // namespace marshal
 } // namespace eixx
 
-#endif // _EIXX_ARRAY_VARIADIC_INIT_HPP_

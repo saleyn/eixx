@@ -1,0 +1,94 @@
+Test project /build
+    Start 1: test-eixx
+1/1 Test #1: test-eixx ........................***Failed    0.04 sec
+Running 67 test cases...
+/src/test/test_eterm_pool.cpp(31): [4;31;49mfatal error: in "test_encode_atom_t": critical check s.equal(expect) has failed[0;39;49m
+/src/test/test_eterm_match.cpp(416): [1;33;49mwarning: in "test_match_list_tail": SKIPPING test_match_list_tail - needs extension to list matching![0;39;49m
+/src/test/test_eterm_encode.cpp(50): [1;31;49merror: in "test_encode_atom": check s.equal(expect) has failed[0;39;49m
+/src/test/test_eterm_encode.cpp(53): [1;31;49merror: in "test_encode_atom": check 3ul == t1.size() has failed [3 != 0][0;39;49m
+/src/test/test_eterm_encode.cpp(54): [1;31;49merror: in "test_encode_atom": check "abc" == eterm(t1).to_string() has failed [abc != ''][0;39;49m
+/src/test/test_eterm_encode.cpp(59): [1;31;49merror: in "test_encode_atom": check s2.equal(expect2) has failed[0;39;49m
+/src/test/test_eterm_encode.cpp(63): [1;31;49merror: in "test_encode_atom": check "Ñ„" == eterm(t2).to_string() has failed [Ñ„ != 'Ñ„'][0;39;49m
+/src/test/test_eterm_encode.cpp(196): [1;31;49merror: in "test_encode_port": check s.equal(expect) has failed[0;39;49m
+/src/test/test_eterm_encode.cpp(248): [1;31;49merror: in "test_encode_tuple": check s.equal(expect) has failed[0;39;49m
+String: <<131,104,2,88,118,0,14,69,67,71,46,72,49,46,48,48,49,64,102,49,54,0,0,0,1,0,0,0,0,0,0,0,0,104,5,119,4,99,97,108,108,119,7,101,99,103,95,97,112,105,119,11,114,101,103,95,112,114,111,99,101,115,115,108,0,0,0,5,119,3,69,67,71,119,10,69,67,71,46,72,49,46,48,48,49,88,118,0,14,69,67,71,46,72,49,46,48,48,49,64,102,49,54,0,0,0,1,0,0,0,0,0,0,0,0,107,0,12,101,120,97,109,112,108,101,95,99,111,114,101,98,0,0,7,208,106,119,4,117,115,101,114>>
+/src/test/test_eterm_encode.cpp(305): [1;31;49merror: in "test_encode_rpc": check s_exp == s has failed [ƒhXv
+ECG.H1.001@f16
+
+
+
+
+
+
+
+
+
+
+hwcallwecg_apiwreg_processl
+
+
+wECGw
+ECG.H1.001Xv
+ECG.H1.001@f16
+
+
+
+
+
+
+
+
+
+
+k
+example_coreb
+
+Ðjwuser
+
+
+
+
+ != ƒhXv
+ECG.H1.001@f16
+
+
+
+
+
+
+
+
+
+
+hwcallwecg_apiwreg_processl
+
+
+wECGw
+ECG.H1.001Xv
+ECG.H1.001@f16
+
+
+
+
+
+
+
+
+
+
+k
+example_coreb
+
+Ðjwuser][0;39;49m
+
+[1;31;49m*** 9 failures are detected in the test module "test_eterm"
+[0;39;49m
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.05 sec
+
+The following tests FAILED:
+	  1 - test-eixx (Failed)
+Errors while running CTest

@@ -25,8 +25,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_ALLOC_STD_HPP_
-#define _EIXX_ALLOC_STD_HPP_
+#pragma once
 
 #include <memory>
 
@@ -37,6 +36,3 @@ namespace eixx {
 typedef std::allocator<char> allocator_t;
 
 } // namespace eixx
-
-#endif // _EIXX_ALLOC_STD_HPP_
-

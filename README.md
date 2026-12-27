@@ -30,8 +30,44 @@ what's available in erl_interface - it fully supports process
 linking and monitoring.  The library is fully asynchronous and allows
 handling many connections and mailboxes in one OS thread.
 
-Ths library is dependend on http://www.boost.org project and
-erl_interface, which is a part of the www.erlang.org distribution.
+The library depends on standalone Asio (http://think-async.com/Asio), which
+CMake fetches for the default `asio` transport, and on erl_interface, which is
+part of the www.erlang.org distribution. It does not use Boost.
+
+### Transport backend
+
+The connection layer runs on a transport backend selected at configure time
+with `EIXX_TRANSPORT`. The default, `asio`, fetches standalone Asio.
+`TOOLCHAIN` (`gcc` or `clang`) and `CMAKE_BUILD_TYPE` are required; `make
+bootstrap toolchain=... build=...` passes them for you:
+
+    cmake -S . -B build -DTOOLCHAIN=gcc -DCMAKE_BUILD_TYPE=Release -DEIXX_TRANSPORT=asio
+    cmake --build build
+
+To use another Asio release, set its tag, which must be 1.13.0 or later:
+
+    cmake -S . -B build -DTOOLCHAIN=gcc -DCMAKE_BUILD_TYPE=Release \
+      -DEIXX_TRANSPORT=asio -DEIXX_ASIO_TAG=asio-1-36-0
+
+`corosio` fetches Corosio and Capy at pinned commits and configures without
+Asio. The whole library and its tests build and pass with it, including the
+TCP and UDS connections to Erlang nodes. Its node API takes a
+`boost::corosio::io_context`, not `asio::io_context`. Other values are rejected
+at configure time.
+
+Requirements:
+
+* C++26 language mode (`-std=c++26`)
+* GCC 14 or later, or Clang 17 or later. Older releases are rejected at
+  configure time with a message naming these versions.
+* CMake 3.31 or later. Earlier CMake releases do not know the C++26 flags.
+  CMake 4.x also rejects the project's `cmake_minimum_required(VERSION 3.1.0)`
+  until that is raised; use `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` as a workaround.
+* Erlang/OTP with erl_interface (`erl_interface`/`ei.h`) and OpenSSL.
+* Standalone Asio 1.13.0 or later. CMake fetches it (tag `EIXX_ASIO_TAG`,
+  default `asio-1-36-0`); configure fails for older tags.
+* Catch2 v3 for the tests. CMake fetches it (`EIXX_CATCH2_TAG`, default `v3.16.1`).
+* Boost is not required.
 
 ### Downloading ###
 
@@ -41,9 +77,7 @@ Repository location: http://github.com/saleyn/eixx
 
 ### Building ###
 
-This library is dependent on BOOST.
-
-If you need to customize location of BOOST or installation prefix, create a file called
+If you need to customize the installation prefix, create a file called
 `.cmake-args.${HOSTNAME}`. Alternatively if you are doing multi-host build with
 identical configuration, create a file call `.cmake-args`. E.g.:
 
@@ -70,8 +104,6 @@ Example:
 $ cat > .cmake-args.${HOSTNAME}
 DIR:BUILD=/tmp/@PROJECT@/build
 DIR:INSTALL=/opt/pkt/@PROJECT@/@VERSION@
-ENV:BOOST_ROOT=/opt/pkg/boost/current
-ENV:BOOST_LIBRARYDIR=/opt/pkg/boost/current/gcc/lib
 PKG_ROOT_DIR=/opt/pkg
 ```
 * Run:
@@ -177,9 +209,9 @@ to an Erlang node, exchange messages, make RPC calls, and receive I/O requests.
 Here's an example use of the eixx library:
 
 ```cpp
-void on_message(otp_mailbox& a_mbox, boost::system::error_code& ec) {
-    // On timeout ec == boost::asio::error::timeout
-    if (ec == boost::asio::error::timeout) {
+void on_message(otp_mailbox& a_mbox, const std::error_code& ec) {
+    // On timeout ec == std::errc::timed_out
+    if (ec == std::errc::timed_out) {
         std::cout << "Mailbox " << a_mbox.self() << " timeout: "
                   << ec.message() << std::endl;
     } else {

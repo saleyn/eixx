@@ -28,13 +28,11 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_BASIC_OTP_MAILBOX_HPP_
-#define _EIXX_BASIC_OTP_MAILBOX_HPP_
+#pragma once
 
-#include <boost/asio.hpp>
-#include <eixx/util/async_wait_timeout.hpp>
 #include <eixx/util/async_queue.hpp>
 #include <eixx/marshal/eterm.hpp>
+#include <eixx/connect/transport/default.hpp>
 #include <eixx/connect/transport_msg.hpp>
 #include <eixx/connect/verbose.hpp>
 #include <eixx/eterm.hpp>
@@ -44,8 +42,6 @@ limitations under the License.
 
 namespace eixx {
 namespace connect {
-
-template<typename Alloc, typename Mutex> class basic_otp_node;
 
 using eixx::marshal::list;
 using eixx::marshal::epid;
@@ -89,7 +85,7 @@ template <typename Alloc, typename Mutex>
 class basic_otp_mailbox
 {
 public:
-    using pointer = boost::shared_ptr<basic_otp_mailbox<Alloc, Mutex>>;
+    using pointer = std::shared_ptr<basic_otp_mailbox<Alloc, Mutex>>;
 
     typedef std::function<
         bool (basic_otp_mailbox<Alloc, Mutex>&, transport_msg<Alloc>*&)
@@ -97,20 +93,20 @@ public:
 
     typedef util::async_queue<transport_msg<Alloc>*, Alloc> queue_type;
 
-    template<typename A, typename M> friend class basic_otp_node;
+    template<typename A, typename M, typename T> friend class basic_otp_node;
     template<typename T, typename A> friend struct util::async_queue;
     template<typename A, typename M> friend class basic_otp_mailbox_registry;
     template<typename _R> friend class std::function;
     // template<typename _R, typename _F> friend class std::_Function_handler;
 
 private:
-    boost::asio::io_service&            m_io_service;
+    ::eixx::transport::io_context&            m_io_context;
     basic_otp_node<Alloc, Mutex>&       m_node;
     epid<Alloc>                         m_self;
     atom                                m_name;
     std::set<epid<Alloc> >              m_links;
     std::map<ref<Alloc>, epid<Alloc> >  m_monitors;
-    boost::shared_ptr<queue_type>       m_queue;
+    std::shared_ptr<queue_type>       m_queue;
     system_clock::time_point            m_time_freed;   // Cache time of this mbox
 
     void do_deliver(transport_msg<Alloc>* a_msg);
@@ -120,7 +116,7 @@ private:
 public:
     basic_otp_mailbox(
             basic_otp_node<Alloc, Mutex>& a_node, const epid<Alloc>& a_self,
-            const atom& a_name = atom(), boost::asio::io_service* a_svc = NULL,
+            const atom& a_name = atom(), ::eixx::transport::io_context* a_svc = NULL,
             const Alloc& a_alloc = Alloc())
         : basic_otp_mailbox(a_node, a_self, a_name, 255, a_svc, a_alloc)
     {}
@@ -128,11 +124,11 @@ public:
     basic_otp_mailbox(
             basic_otp_node<Alloc, Mutex>& a_node, const epid<Alloc>& a_self,
             const atom& a_name = atom(), int a_queue_size = 255,
-            boost::asio::io_service* a_svc = NULL, const Alloc& a_alloc = Alloc())
-        : m_io_service(a_svc ? *a_svc : a_node.io_service())
+            ::eixx::transport::io_context* a_svc = NULL, const Alloc& a_alloc = Alloc())
+        : m_io_context(a_svc ? *a_svc : a_node.io_context())
         , m_node(a_node), m_self(a_self)
         , m_name(a_name)
-        , m_queue(new queue_type(m_io_service, a_queue_size, a_alloc))
+        , m_queue(new queue_type(m_io_context, a_queue_size, a_alloc))
     {}
 
     ~basic_otp_mailbox() { close(); }
@@ -146,7 +142,7 @@ public:
     const epid<Alloc>&              self()          const { return m_self;       }
     /// Registered name of this mailbox (if it was given a name).
     const atom&                     name()          const { return m_name;       }
-    boost::asio::io_service&        io_service()    const { return m_io_service; }
+    ::eixx::transport::io_context&        io_context()    const { return m_io_context; }
     /// Queue of pending received messages.
     //queue_type&                     queue()               { return m_queue;      }
     /// Indicates if mailbox doesn't have any pending messages
@@ -192,7 +188,7 @@ public:
      * \code
      * void handler(basic_otp_mailbox<Alloc, Mutex>& a_mailbox,
      *              transport_msg<Alloc>*&           a_msg,
-     *              ::boost::system::error_code&     a_err);
+     *              ::std::error_code&     a_err);
      * \endcode
      * In case of timeout the error will be set to non-zero value
      *
@@ -415,4 +411,3 @@ namespace std {
 
 #include <eixx/connect/basic_otp_mailbox.hxx>
 
-#endif // _EIXX_BASIC_OTP_MAILBOX_HPP_

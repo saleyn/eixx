@@ -3,8 +3,6 @@
 #include <functional>
 #include <iostream>
 
-#define BOOST_REQUIRE
-
 #include <eixx/connect/test_helper.hpp>
 
 using namespace eixx;
@@ -25,8 +23,8 @@ void on_status([[maybe_unused]] otp_node& a_node, [[maybe_unused]] const otp_con
     std::cerr << s_levels[a_level] << "| " << s << std::endl;
 }
 
-boost::shared_ptr<otp_mailbox> g_io_server;
-boost::shared_ptr<otp_mailbox> g_main;
+std::shared_ptr<otp_mailbox> g_io_server;
+std::shared_ptr<otp_mailbox> g_main;
 
 static atom g_rem_node;
 
@@ -59,7 +57,7 @@ void on_connect(otp_connection* a_con, const std::string& a_error) {
 
 void on_disconnect(
     otp_node& a_node, const otp_connection& a_con,
-    atom a_remote_node, [[maybe_unused]] const boost::system::error_code& err)
+    atom a_remote_node, [[maybe_unused]] const std::error_code& err)
 {
     std::cout << "Disconnected from remote node " << a_remote_node << std::endl;
     if (a_con.reconnect_timeout() == 0)
@@ -153,8 +151,8 @@ int main(int argc, char* argv[]) {
     if (!nodename || !remote)
         usage(argv[0]);
 
-    boost::asio::io_service io_service;
-    otp_node node(io_service, nodename, use_cookie);
+    ::eixx::transport::io_context io_context;
+    otp_node node(io_context, nodename, use_cookie);
     node.verbose(verbose);
     node.on_status     = on_status;
     node.on_disconnect = on_disconnect;

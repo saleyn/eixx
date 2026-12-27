@@ -27,10 +27,8 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _IMPL_PORT_HPP_
-#define _IMPL_PORT_HPP_
+#pragma once
 
-#include <boost/static_assert.hpp>
 #include <eixx/eterm_exception.hpp>
 #include <eixx/marshal/atom.hpp>
 #include <eixx/marshal/config.hpp>
@@ -199,6 +197,4 @@ namespace std {
 } // namespace std
 
 #include <eixx/marshal/port.hxx>
-
-#endif // _IMPL_PORT_HPP_
 

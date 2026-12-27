@@ -1,77 +1,38 @@
-//----------------------------------------------------------------------------
-/// \file  endian.hpp
-//----------------------------------------------------------------------------
-/// \brief A wrapper around boost endian-handling functions.
-//----------------------------------------------------------------------------
-// Copyright (c) 2010 Serge Aleynikov <saleyn@gmail.com>
-// Created: 2010-09-20
-//----------------------------------------------------------------------------
-/*
-***** BEGIN LICENSE BLOCK *****
+#pragma once
 
-Copyright 2010 Serge Aleynikov <saleyn at gmail dot com>
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-***** END LICENSE BLOCK *****
-*/
-
-#ifndef _EIXX_ENDIAN_HPP_
-#define _EIXX_ENDIAN_HPP_
-
+#include <algorithm>
+#include <bit>
 #include <cstdint>
-#include <boost/version.hpp>
-#if BOOST_VERSION >= 107100
-#include <boost/endian/conversion.hpp>
-#else
-#include <boost/spirit/home/support/detail/endian.hpp>
-#endif
+#include <cstring>
 
 namespace eixx {
 
-namespace {
-#if BOOST_VERSION >= 107100
-    namespace bsd = boost::endian;
-#elif BOOST_VERSION >= 104800
-    namespace bsd = boost::spirit::detail;
-#else
-    namespace bsd = boost::detail;
-#endif
-}
-
+/// Store the bytes of \a n to \a s in big-endian order.
 template <typename T>
 inline void store_be(char* s, T n) {
-#if BOOST_VERSION >= 107100
-    bsd::endian_store<T, sizeof(T), bsd::order::big>(reinterpret_cast<uint8_t*>(s), n);
-#else
-    bsd::store_big_endian<T, sizeof(T)>(static_cast<void*>(s), n);
-#endif
+  unsigned char l_bytes[sizeof(T)];
+  std::memcpy(l_bytes, &n, sizeof(T));
+  if constexpr (std::endian::native == std::endian::little)
+    std::reverse(l_bytes, l_bytes + sizeof(T));
+  std::memcpy(s, l_bytes, sizeof(T));
 }
 
 template <typename T>
 inline void put_be(char*& s, T n) {
-    store_be<T>(s, n);
-    s += sizeof(T);
+  store_be<T>(s, n);
+  s += sizeof(T);
 }
 
+/// Load a big-endian T from \a s.
 template <typename T>
 inline T cast_be(const char* s) {
-#if BOOST_VERSION >= 107100
-    return bsd::endian_load<T, sizeof(T), bsd::order::big>
-        (reinterpret_cast<const uint8_t*>(s));
-#else
-    return bsd::load_big_endian<T, sizeof(T)>((const void*)s);
-#endif
+  unsigned char l_bytes[sizeof(T)];
+  std::memcpy(l_bytes, s, sizeof(T));
+  if constexpr (std::endian::native == std::endian::little)
+    std::reverse(l_bytes, l_bytes + sizeof(T));
+  T l_n;
+  std::memcpy(&l_n, l_bytes, sizeof(T));
+  return l_n;
 }
 
 template <typename T, typename Ch>
@@ -92,4 +53,3 @@ inline uint64_t get64be(const char*& s) { uint64_t n; get_be(s, n); return n; }
 
 } // namespace eixx
 
-#endif // _EIXX_ENDIAN_HPP_

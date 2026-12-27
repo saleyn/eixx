@@ -26,9 +26,10 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_STRING_HPP_
-#define _EIXX_STRING_HPP_
+#pragma once
 
+#include <cassert>
+#include <climits>
 #include <string.h>
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/util/string_util.hpp>
@@ -67,7 +68,7 @@ public:
     }
 
     string(const char* s, const Alloc& a = Alloc()) {
-        BOOST_ASSERT(s);
+        assert(s);
         if (!s[0]) {
             m_blob = nullptr;
             return;
@@ -185,7 +186,7 @@ public:
     }
 
     void encode(char* buf, uintptr_t& idx, size_t) const {
-        BOOST_ASSERT(idx <= INT_MAX);
+        assert(idx <= INT_MAX);
         size_t len = size();
         if (len > INT_MAX)
             throw err_encode_exception("STRING_EXT length exceeds maximum");
@@ -286,4 +287,3 @@ namespace std {
 
 }
 
-#endif // _EIXX_STRING_HPP_

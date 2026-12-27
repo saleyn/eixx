@@ -15,30 +15,26 @@
 #include <string>
 #include <sstream>
 #include <stdexcept>
-#include <boost/interprocess/detail/atomic.hpp>
-#include <boost/version.hpp>
-#include <boost/static_assert.hpp>
-#include <boost/assert.hpp>
+#include <atomic>
+#include <cassert>
 #include <eixx/util/compiler_hints.hpp>
+#include <cctype>
 
 #ifdef HAVE_CONFIG_H
 #include <eixx/config.h>
 #endif
 
-#define ERL_MONITOR_P       19
-#define ERL_DEMONITOR_P     20
-#define ERL_MONITOR_P_EXIT  21
+#define ERL_MONITOR_P      19
+#define ERL_DEMONITOR_P    20
+#define ERL_MONITOR_P_EXIT 21
+#define ERL_UNLINK_ID      35
+#define ERL_UNLINK_ID_ACK  36
 
 namespace eixx {
 
-#if BOOST_VERSION >= 104800
-namespace bid = boost::interprocess::ipcdetail;
-#else
-namespace bid = boost::interprocess::detail;
-#endif
 
 /// \def THROW_RUNTIME_ERROR(S)
-/// Throw an <tt>std::runtime_error</tt> by allowing to use a stream 
+/// Throw an <tt>std::runtime_error</tt> by allowing to use a stream
 /// operator to create \a S.
 #ifndef THROW_RUNTIME_ERROR
 #define THROW_RUNTIME_ERROR(S) \
@@ -47,7 +43,7 @@ namespace bid = boost::interprocess::detail;
     } while(0)
 #endif
 
-/// \def ON_ERROR_CALLBACK(Client, S) 
+/// \def ON_ERROR_CALLBACK(Client, S)
 /// Invokes an error callback from within perc_client's implementation.
 ///
 /// @param Connection is of type 'eixx::connection'
@@ -70,8 +66,8 @@ T inline power(T a, size_t b) {
 }
 
 int __inline__ log2(unsigned long n, uint8_t base = 2) {
-    BOOST_ASSERT(n > 0);
-    return n == 1 ? 0 : 1+log2(n/base, base); 
+    assert(n > 0);
+    return n == 1 ? 0 : 1+log2(n/base, base);
 }
 
 /// Note, that bit_scan_forward(0) leads to UB
@@ -80,30 +76,47 @@ static __inline__ int bit_scan_forward(unsigned long v)
     return __builtin_ctzl(v);
 }
 
+/// Case-insensitive ASCII comparison of two strings.
+inline bool iequals_ascii(const std::string& a, const char* b)
+{
+    size_t n = std::char_traits<char>::length(b);
+    if (a.size() != n)
+        return false;
+    for (size_t i = 0; i < n; ++i)
+        if (std::tolower(static_cast<unsigned char>(a[i])) !=
+            std::tolower(static_cast<unsigned char>(b[i])))
+            return false;
+    return true;
+}
+
 /// Wrapper for basic atomic operations over an integer.
 template <typename T>
 struct atomic {
     atomic(T a = 0): m_value(a) {
         // For now we just support 32bit signed and unsigned ints
-        BOOST_STATIC_ASSERT(sizeof(T) == 4);
+        static_assert(sizeof(T) == 4);
     }
-    T operator++ ()                 { return bid::atomic_inc32(&m_value)+1; }
-    T operator-- ()                 { return bid::atomic_dec32(&m_value)-1; }
-    T operator++ (int)              { return bid::atomic_inc32(&m_value); }
+    T operator++ ()                 { return ref().fetch_add(1) + 1; }
+    T operator-- ()                 { return ref().fetch_sub(1) - 1; }
+    T operator++ (int)              { return ref().fetch_add(1); }
     operator T () const             { return m_value; }
     void operator= (const T& rhs)   { xchg(rhs); }
-    void operator+= (const T& a)    { bid::atomic_add32(&m_value, a); }
+    void operator+= (const T& a)    { ref().fetch_add(a); }
 
-    void xchg(const T& a)           { bid::atomic_write32(&m_value, a); }
+    void xchg(const T& a)           { ref().store(a); }
 
-    T cas(const T& a_old, const T& a_new) { 
-        return bid::atomic_cas32(&m_value, a_new, a_old); 
+    /// Returns the value before the operation.
+    T cas(const T& a_old, const T& a_new) {
+        uint32_t l_expected = a_old;
+        ref().compare_exchange_strong(l_expected, a_new);
+        return l_expected;
     }
 private:
     uint32_t m_value;
-};
 
-/// Return the index of a_string in the a_list using a_default index if 
+    std::atomic_ref<uint32_t> ref() { return std::atomic_ref<uint32_t>(m_value); }
+};
+/// Return the index of a_string in the a_list using a_default index if
 /// a_string is not found in the list.
 template <size_t N>
 int find_index(const char* (&a_list)[N], const char* a_string, int a_default=-1) {

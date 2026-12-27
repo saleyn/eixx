@@ -26,15 +26,16 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#include <boost/test/unit_test.hpp>
+#include <iostream>
+#include <catch2/catch_test_macros.hpp>
 #include "test_alloc.hpp"
 #include <eixx/eixx.hpp>
 
 using namespace eixx;
 
-BOOST_AUTO_TEST_CASE( test_mailbox )
+TEST_CASE("test_mailbox")
 {
-    boost::asio::io_service io;
+    ::eixx::transport::io_context io;
     otp_node node(io, "a");
     const atom am_io_server("io_server");
     const atom am_main("main");
@@ -43,17 +44,17 @@ BOOST_AUTO_TEST_CASE( test_mailbox )
     {
         otp_mailbox::pointer a(node.create_mailbox(am_io_server));
         otp_mailbox::pointer b(node.create_mailbox(am_main));
-        //BOOST_REQUIRE_NE(*a.get(), *b.get());
+        //REQUIRE((*a.get()) != (*b.get()));
 
         otp_mailbox* ag = node.get_mailbox(atom("io_server"));
         otp_mailbox* bg = node.get_mailbox(atom("main"));
 
         {
-            BOOST_REQUIRE_NE(ag, static_cast<otp_mailbox*>(NULL));
-            BOOST_REQUIRE_NE(bg, static_cast<otp_mailbox*>(NULL));
+            REQUIRE((ag) != (static_cast<otp_mailbox*>(NULL)));
+            REQUIRE((bg) != (static_cast<otp_mailbox*>(NULL)));
 
-            BOOST_REQUIRE_EQUAL(*a, *ag);
-            BOOST_REQUIRE_EQUAL(*b, *bg);
+            REQUIRE((*a) == (*ag));
+            REQUIRE((*b) == (*bg));
         }
 
         //node.registry().erase(a.get());

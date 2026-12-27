@@ -29,11 +29,11 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EI_MATCH_HPP_
-#define _EI_MATCH_HPP_
+#pragma once
 
+#include <cassert>
 #include <eixx/marshal/eterm.hpp>
-#include <boost/function.hpp>
+#include <functional>
 #include <list>
 #include <stdarg.h>
 
@@ -243,7 +243,7 @@ public:
         pattern_functor_t& a_fun, long a_opaque = 0)
         : m_pattern(a_pattern), m_fun(a_fun), m_opaque(a_opaque)
     {
-        BOOST_ASSERT(m_fun != NULL);
+        assert(m_fun != NULL);
     }
 
     template <typename Lambda>
@@ -251,7 +251,7 @@ public:
         const eterm<Alloc>& a_pattern, const Lambda& a_fun, long a_opaque = 0)
         : m_pattern(a_pattern), m_fun(a_fun), m_opaque(a_opaque)
     {
-        BOOST_ASSERT(m_fun != NULL);
+        assert(m_fun != NULL);
     }
 
     eterm_pattern_action(
@@ -259,7 +259,7 @@ public:
         const char* a_pat_fmt, ...)
         : m_fun(a_fun), m_opaque(a_opaque)
     {
-        BOOST_ASSERT(m_fun != NULL);
+        assert(m_fun != NULL);
         va_list ap;
         va_start(ap, a_pat_fmt);
         try         { m_pattern = eterm<Alloc>::format(a_alloc, &a_pat_fmt, &ap); }
@@ -316,4 +316,3 @@ public:
 } // namespace marshal
 } // namespace eixx
 
-#endif // _EI_MATCH_HPP_

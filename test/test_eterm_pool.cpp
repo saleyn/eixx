@@ -17,51 +17,51 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#include <boost/test/unit_test.hpp>
+#include <catch2/catch_test_macros.hpp>
 #include "test_alloc.hpp"
 #include <eixx/eixx.hpp>
 
 using namespace eixx;
 
-BOOST_AUTO_TEST_CASE( test_encode_atom_t )
+TEST_CASE("test_encode_atom_t")
 {
     atom a("abc");
     string s(eterm(a).encode(0));
-    const uint8_t expect[] = {131,ERL_ATOM_UTF8_EXT,0,3,97,98,99};
-    BOOST_REQUIRE(s.equal(expect));
+    const uint8_t expect[] = {131,ERL_SMALL_ATOM_UTF8_EXT,3,97,98,99};
+    REQUIRE(s.equal(expect));
 }
 
-BOOST_AUTO_TEST_CASE( test_encode_binary_t )
+TEST_CASE("test_encode_binary_t")
 {
     const char data[] = {1,2,3,4,5,6,7,8,9,10,11,12,13};
     binary t(data, sizeof(data));
     string s(eterm(t).encode(0));
     const uint8_t expect[] = {131,109,0,0,0,13,1,2,3,4,5,6,7,8,9,10,11,12,13};
-    BOOST_REQUIRE(s.equal(expect));
+    REQUIRE(s.equal(expect));
 }
 
-BOOST_AUTO_TEST_CASE( test_encode_double_t )
+TEST_CASE("test_encode_double_t")
 {
     double d = 12345.6789;
     eterm t(d);
     string s(t.encode(0));
     const uint8_t expect[] = {131,70,64,200,28,214,230,49,248,161};
-    BOOST_REQUIRE(s.equal(expect));
+    REQUIRE(s.equal(expect));
     uintptr_t idx = 1;  // skipping the magic byte
     eterm t1((const char*)expect, idx, sizeof(expect));
-    BOOST_REQUIRE_EQUAL(d, t1.to_double());
+    REQUIRE((d) == (t1.to_double()));
 }
 
-BOOST_AUTO_TEST_CASE( test_encode_long_t )
+TEST_CASE("test_encode_long_t")
 {
     long d = 123;
     eterm t(d);
     string s(t.encode(0));
     const uint8_t expect[] = {131,97,123};
-    BOOST_REQUIRE(s.equal(expect));
+    REQUIRE(s.equal(expect));
     uintptr_t idx = 1;  // skipping the magic byte
     eterm t1((const char*)expect, idx, sizeof(expect));
-    BOOST_REQUIRE_EQUAL(d, t1.to_long());
+    REQUIRE((d) == (t1.to_long()));
 }
 
 

@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC 14 (asio)
+            image: gcc:14
+            toolchain: gcc
+            cc: gcc
+            cxx: g++
+            transport: asio
+          - name: GCC 14 (corosio)
+            image: gcc:14
+            toolchain: gcc
+            cc: gcc
+            cxx: g++
+            transport: corosio
+          - name: GCC 16 (newest, asio)
+            image: gcc:16
+            toolchain: gcc
+            cc: gcc
+            cxx: g++
+            transport: asio
+          - name: Clang 17 (asio)
+            image: silkeh/clang:17
+            toolchain: clang
+            cc: clang
+            cxx: clang++
+            werror: ""
+            transport: asio
+          - name: Clang 17 (corosio)
+            image: silkeh/clang:17
+            toolchain: clang
+            cc: clang
+            cxx: clang++
+            werror: ""
+            transport: corosio
+          - name: Clang 21 (newest, asio)
+            image: silkeh/clang:21
+            toolchain: clang
+            cc: clang
+            cxx: clang++
+            werror: "-DCMAKE_CXX_FLAGS=-Werror=array-compare-cxx26"
+            transport: asio
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-pip ninja-build make git \
+            erlang-dev erlang-base libssl-dev
+          pip install -q --break-system-packages cmake
+          cmake --version
+
+      - name: Configure (C++26)
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DTOOLCHAIN=${{ matrix.toolchain }} \
+            -DEIXX_TRANSPORT=${{ matrix.transport }} \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            ${{ matrix.werror }}
+
+      - name: Build
+        run: |
+          jobs=$(( $(nproc) / 2 ))
+          [ "$jobs" -ge 1 ] || jobs=1
+          cmake --build build --parallel "$jobs"
+
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure

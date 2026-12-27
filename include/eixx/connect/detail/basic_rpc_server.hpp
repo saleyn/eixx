@@ -26,8 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_BASIC_RPC_SERVER_HPP_
-#define _EIXX_BASIC_RPC_SERVER_HPP_
+#pragma once
 
 #include <string>
 #include <eixx/marshal/atom.hpp>
@@ -42,8 +41,8 @@ using marshal::atom;
 /**
  * Implements Erlang RPC protocol
  */
-template <typename Alloc, typename Mutex>
-class basic_otp_node<Alloc, Mutex>::rpc_server : private Alloc
+template <typename Alloc, typename Mutex, typename Transport>
+class basic_otp_node<Alloc, Mutex, Transport>::rpc_server : private Alloc
 {
     static const var A;
     static const var F;
@@ -157,23 +156,21 @@ public:
     }
 };
 
-template <typename Alloc, typename Mutex>
-const var basic_otp_node<Alloc, Mutex>::rpc_server::A = var("A", LIST);
-template <typename Alloc, typename Mutex>
-const var basic_otp_node<Alloc, Mutex>::rpc_server::F = var("F", ATOM);
-template <typename Alloc, typename Mutex>
-const var basic_otp_node<Alloc, Mutex>::rpc_server::G = var("G");
-template <typename Alloc, typename Mutex>
-const var basic_otp_node<Alloc, Mutex>::rpc_server::M = var("M", ATOM);
-template <typename Alloc, typename Mutex>
-const var basic_otp_node<Alloc, Mutex>::rpc_server::P = var("P", PID);
-template <typename Alloc, typename Mutex>
-const var basic_otp_node<Alloc, Mutex>::rpc_server::R = var("R", REF);
-template <typename Alloc, typename Mutex>
-const var basic_otp_node<Alloc, Mutex>::rpc_server::T = var("T");
-
+template <typename Alloc, typename Mutex, typename Transport>
+const var basic_otp_node<Alloc, Mutex, Transport>::rpc_server::A = var("A", LIST);
+template <typename Alloc, typename Mutex, typename Transport>
+const var basic_otp_node<Alloc, Mutex, Transport>::rpc_server::F = var("F", ATOM);
+template <typename Alloc, typename Mutex, typename Transport>
+const var basic_otp_node<Alloc, Mutex, Transport>::rpc_server::G = var("G");
+template <typename Alloc, typename Mutex, typename Transport>
+const var basic_otp_node<Alloc, Mutex, Transport>::rpc_server::M = var("M", ATOM);
+template <typename Alloc, typename Mutex, typename Transport>
+const var basic_otp_node<Alloc, Mutex, Transport>::rpc_server::P = var("P", PID);
+template <typename Alloc, typename Mutex, typename Transport>
+const var basic_otp_node<Alloc, Mutex, Transport>::rpc_server::R = var("R", REF);
+template <typename Alloc, typename Mutex, typename Transport>
+const var basic_otp_node<Alloc, Mutex, Transport>::rpc_server::T = var("T");
 
 } // namespace connect
 } // namespace eixx
 
-#endif // _EIXX_BASIC_RPC_SERVER_HPP_

@@ -25,19 +25,14 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_ALLOC_POOL_HPP_
-#define _EIXX_ALLOC_POOL_HPP_
+#pragma once
 
-#include <boost/pool/pool_alloc.hpp>
+#include <eixx/alloc_pmr.hpp>
 
 #define EIXX_USE_ALLOCATOR
 
 namespace eixx {
 
-typedef boost::fast_pool_allocator<char> allocator_t;
-//typedef boost::pool_allocator<char> allocator_t;
+typedef pmr_pool_allocator<char, true> allocator_t;
 
 } // namespace eixx
-
-#endif // _EIXX_ALLOC_POOL_HPP_
-

@@ -26,8 +26,7 @@ limitations under the License.
 ***** END LICENSE BLOCK *****
 */
 
-#ifndef _EIXX_BASIC_OTP_MAILBOX_REGISTRTY_IPP_
-#define _EIXX_BASIC_OTP_MAILBOX_REGISTRTY_IPP_
+#pragma once
 #include <chrono>
 
 namespace eixx {
@@ -51,7 +50,7 @@ basic_otp_mailbox_registry<Alloc, Mutex>::s_free_list_lock;
 template <typename Alloc, typename Mutex>
 typename basic_otp_mailbox_registry<Alloc, Mutex>::mailbox_ptr
 basic_otp_mailbox_registry<Alloc, Mutex>::
-create_mailbox(const atom& a_name, boost::asio::io_service* a_svc)
+create_mailbox(const atom& a_name, ::eixx::transport::io_context* a_svc)
 {
     static const std::chrono::seconds s_min_retention(180);
 
@@ -228,4 +227,3 @@ void basic_otp_mailbox_registry<Alloc, Mutex>::pids(std::list<epid<Alloc> >& lis
 } // namespace connect
 } // namespace eixx
 
-#endif // _EIXX_BASIC_OTP_MAILBOX_REGISTRTY_IPP_

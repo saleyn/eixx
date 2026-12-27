@@ -29,8 +29,6 @@ limitations under the License.
 #include <memory>
 #include <eixx/connect/test_helper.hpp>
 #include <eixx/marshal/eterm_match.hpp>
-#include <boost/interprocess/detail/atomic.hpp>
-#include <boost/concept_check.hpp>
 
 namespace eixx {
 namespace connect {
@@ -43,8 +41,8 @@ namespace {
 //-----------------------------------------------------------------------------
 // basic_otp_node::atom_con_hash_fun
 //-----------------------------------------------------------------------------
-template <typename Alloc, typename Mutex>
-class basic_otp_node<Alloc, Mutex>::atom_con_hash_fun {
+template <typename Alloc, typename Mutex, typename Transport>
+class basic_otp_node<Alloc, Mutex, Transport>::atom_con_hash_fun {
     static constexpr size_t s_default_max_ports = 16*1024;
 
     conn_hash_map& map;
@@ -76,10 +74,10 @@ public:
 //-----------------------------------------------------------------------------
 // basic_otp_node
 //-----------------------------------------------------------------------------
-template <typename Alloc, typename Mutex>
-basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+basic_otp_node<Alloc, Mutex, Transport>::
 basic_otp_node(
-    boost::asio::io_service& a_io_svc,
+    ::eixx::transport::io_context& a_io_svc,
     const std::string& a_nodename, const std::string& a_cookie,
     const Alloc& a_alloc, int8_t a_creation)
     : basic_otp_node_local(a_nodename, a_cookie)
@@ -88,15 +86,15 @@ basic_otp_node(
     , m_port_count(1)
     , m_refid0(1)
     , m_refid1(0)
-    , m_io_service(a_io_svc)
+    , m_io_context(a_io_svc)
     , m_mailboxes(*this)
     , m_connections(atom_con_hash_fun::get_default_hash_size(), atom_con_hash_fun(&m_connections))
     , m_allocator(a_alloc)
     , m_verboseness(verboseness::level())
 {}
 
-template <typename Alloc, typename Mutex>
-epid<Alloc> basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+epid<Alloc> basic_otp_node<Alloc, Mutex, Transport>::
 create_pid()
 {
     #ifdef NEW_PID_EXT
@@ -117,8 +115,8 @@ create_pid()
     return epid<Alloc>(m_nodename, n, m_creation, m_allocator);
 }
 
-template <typename Alloc, typename Mutex>
-port<Alloc> basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+port<Alloc> basic_otp_node<Alloc, Mutex, Transport>::
 create_port()
 {
     #ifdef NEW_PID_EXT
@@ -139,8 +137,8 @@ create_port()
     return port<Alloc>(m_nodename, n, m_creation, m_allocator);
 }
 
-template <typename Alloc, typename Mutex>
-ref<Alloc> basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+ref<Alloc> basic_otp_node<Alloc, Mutex, Transport>::
 create_ref()
 {
     uint_fast64_t      n;
@@ -168,17 +166,17 @@ create_ref()
     #endif
 }
 
-template <typename Alloc, typename Mutex>
+template <typename Alloc, typename Mutex, typename Transport>
 inline basic_otp_mailbox<Alloc, Mutex>*
-basic_otp_node<Alloc, Mutex>::
-create_mailbox(const atom& a_name, boost::asio::io_service* a_svc)
+basic_otp_node<Alloc, Mutex, Transport>::
+create_mailbox(const atom& a_name, ::eixx::transport::io_context* a_svc)
 {
-    boost::asio::io_service* p_svc = a_svc ? a_svc : &m_io_service;
+    ::eixx::transport::io_context* p_svc = a_svc ? a_svc : &m_io_context;
     return m_mailboxes.create_mailbox(a_name, p_svc);
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 close_mailbox(basic_otp_mailbox<Alloc, Mutex>* a_mbox)
 {
     if (a_mbox)
@@ -186,8 +184,8 @@ close_mailbox(basic_otp_mailbox<Alloc, Mutex>* a_mbox)
 }
 
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 set_nodename(const atom& a_nodename, const std::string& a_cookie)
 {
     close();
@@ -195,8 +193,8 @@ set_nodename(const atom& a_nodename, const std::string& a_cookie)
         basic_otp_node_local::set_nodename(a_nodename.to_string(), a_cookie);
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 close()
 {
     m_mailboxes.clear();
@@ -206,17 +204,17 @@ close()
     m_connections.clear();
 }
 
-template <typename Alloc, typename Mutex>
+template <typename Alloc, typename Mutex, typename Transport>
 template <typename CompletionHandler>
-inline void basic_otp_node<Alloc, Mutex>::
+inline void basic_otp_node<Alloc, Mutex, Transport>::
 connect(CompletionHandler h, const atom& a_remote_nodename, int a_reconnect_secs)
 {
     connect(h, a_remote_nodename, atom(), a_reconnect_secs);
 }
 
-template <typename Alloc, typename Mutex>
-inline typename basic_otp_node<Alloc, Mutex>::connection_t&
-basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+inline typename basic_otp_node<Alloc, Mutex, Transport>::connection_t&
+basic_otp_node<Alloc, Mutex, Transport>::
 connection(atom a_nodename) const
 {
     auto l_con = m_connections.find(a_nodename);
@@ -225,9 +223,9 @@ connection(atom a_nodename) const
     return *l_con->second.get();
 }
 
-template <typename Alloc, typename Mutex>
+template <typename Alloc, typename Mutex, typename Transport>
 template <typename CompletionHandler>
-void basic_otp_node<Alloc, Mutex>::
+void basic_otp_node<Alloc, Mutex, Transport>::
 connect(CompletionHandler h, const atom& a_remote_node, const atom& a_cookie,
         int a_reconnect_secs)
 {
@@ -236,26 +234,26 @@ connect(CompletionHandler h, const atom& a_remote_node, const atom& a_cookie,
     if (it == m_connections.end()) {
         atom l_cookie = a_cookie.empty() ? cookie() : a_cookie;
         typename connection_t::pointer con(
-            connection_t::connect(h, m_io_service, this, a_remote_node,
+            connection_t::connect(h, m_io_context, this, a_remote_node,
                                   l_cookie, a_reconnect_secs));
         m_connections[a_remote_node] = con;
     } else {
         std::string e;
-        m_io_service.post(std::bind(h, &*it->second, e));
+        ::eixx::transport::post(m_io_context, std::bind(h, &*it->second, e));
     }
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 on_disconnect_internal(const connection_t& a_con,
-    atom a_remote_nodename, const boost::system::error_code& err)
+    atom a_remote_nodename, const std::error_code& err)
 {
     if (on_disconnect)
-        on_disconnect(*this, a_con, a_remote_nodename, err);
+        on_disconnect(*this, a_con, a_remote_nodename, util::to_std_error(err));
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 rpc_call(const epid<Alloc>& a_from, const ref<Alloc>& a_ref,
     const atom& a_mod, const atom& a_fun, const list<Alloc>& a_args,
     const eterm<Alloc>& a_gleader)
@@ -268,34 +266,34 @@ rpc_call(const epid<Alloc>& a_from, const ref<Alloc>& a_ref,
     send(a_from, res);
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 publish_port()
 {
     throw err_connection("Not implemented!");
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 unpublish_port()
 {
     throw std::runtime_error("Not implemented");
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::start_server()
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::start_server()
 {
     throw std::runtime_error("Not implemented");
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::stop_server()
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::stop_server()
 {
     throw std::runtime_error("Not implemented");
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 report_status(report_level a_level, const connection_t* a_con, const std::string& s)
 {
     static const char* s_levels[] = {"INFO", "WARN", "ERROR"};
@@ -305,8 +303,8 @@ report_status(report_level a_level, const connection_t* a_con, const std::string
         std::cerr << s_levels[a_level] << "| " << s << std::endl;
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 deliver(const transport_msg<Alloc>& a_msg)
 {
     try {
@@ -321,9 +319,9 @@ deliver(const transport_msg<Alloc>& a_msg)
     }
 }
 
-template <typename Alloc, typename Mutex>
+template <typename Alloc, typename Mutex, typename Transport>
 template <typename ToProc>
-void basic_otp_node<Alloc, Mutex>::
+void basic_otp_node<Alloc, Mutex, Transport>::
 send(const atom& a_to_node, ToProc a_to, const transport_msg<Alloc>& a_msg)
 {
     if (a_to_node == nodename()) {
@@ -337,8 +335,8 @@ send(const atom& a_to_node, ToProc a_to, const transport_msg<Alloc>& a_msg)
     }
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send(const epid<Alloc>& a_to, const eterm<Alloc>& a_msg)
 {
     transport_msg<Alloc> tm;
@@ -346,8 +344,8 @@ send(const epid<Alloc>& a_to, const eterm<Alloc>& a_msg)
     send(a_to.node(), a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send(const atom& a_node, const epid<Alloc>& a_to, const eterm<Alloc>& a_msg)
 {
     transport_msg<Alloc> tm;
@@ -355,8 +353,8 @@ send(const atom& a_node, const epid<Alloc>& a_to, const eterm<Alloc>& a_msg)
     send(a_node, a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send(const epid<Alloc>& a_from, const atom& a_to, const eterm<Alloc>& a_msg)
 {
     transport_msg<Alloc> tm;
@@ -364,8 +362,8 @@ send(const epid<Alloc>& a_from, const atom& a_to, const eterm<Alloc>& a_msg)
     send(nodename(), a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send(const epid<Alloc>& a_from, const atom& a_to_node, const atom& a_to, const eterm<Alloc>& a_msg)
 {
     transport_msg<Alloc> tm;
@@ -373,8 +371,8 @@ send(const epid<Alloc>& a_from, const atom& a_to_node, const atom& a_to, const e
     send(a_to_node, a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send_rpc(const epid<Alloc>& a_from,
          const atom& a_node, const atom& a_mod, const atom& a_fun, 
          const list<Alloc>& args, const epid<Alloc>* gleader)
@@ -385,8 +383,8 @@ send_rpc(const epid<Alloc>& a_from,
     send(a_node, rex, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send_rpc_cast(const epid<Alloc>& a_from,
          const atom& a_node, const atom& a_mod, const atom& a_fun,
          const list<Alloc>& args, const epid<Alloc>* gleader)
@@ -397,8 +395,8 @@ send_rpc_cast(const epid<Alloc>& a_from,
     send(a_node, rex, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send_exit(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
           const eterm<Alloc>& a_reason)
 {
@@ -407,8 +405,8 @@ send_exit(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
     send(a_to.node(), a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void inline basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void inline basic_otp_node<Alloc, Mutex, Transport>::
 send_exit2(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
           const eterm<Alloc>& a_reason)
 {
@@ -417,8 +415,8 @@ send_exit2(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
     send(a_to.node(), a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 send_link(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
 {
     transport_msg<Alloc> tm;
@@ -426,8 +424,8 @@ send_link(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
     send(a_to.node(), a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 send_unlink(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
 {
     transport_msg<Alloc> tm;
@@ -435,8 +433,8 @@ send_unlink(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
     send(a_to.node(), a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-const ref<Alloc>& basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+const ref<Alloc>& basic_otp_node<Alloc, Mutex, Transport>::
 send_monitor(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
 {
     transport_msg<Alloc> tm;
@@ -446,8 +444,8 @@ send_monitor(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
     return r;
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 send_demonitor(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
                const ref<Alloc>& a_ref)
 {
@@ -456,8 +454,8 @@ send_demonitor(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
     send(a_to.node(), a_to, tm);
 }
 
-template <typename Alloc, typename Mutex>
-void basic_otp_node<Alloc, Mutex>::
+template <typename Alloc, typename Mutex, typename Transport>
+void basic_otp_node<Alloc, Mutex, Transport>::
 send_monitor_exit(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
                   const ref<Alloc>& a_ref, const eterm<Alloc>& a_reason)
 {

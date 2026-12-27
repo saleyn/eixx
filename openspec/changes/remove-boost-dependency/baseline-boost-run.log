@@ -1,0 +1,256 @@
+##### test-eterm
+Running 67 test cases...
+
+Test module "test_eterm" has passed with:
+  66 test cases out of 67 passed
+  1 test case out of 67 passed with warnings
+  754 assertions out of 754 passed
+  1 failed warning
+
+  Test case "test_node" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_mailbox" has passed with:
+    4 assertions out of 4 passed
+
+  Test case "test_refc_format" has passed with:
+    32 assertions out of 32 passed
+
+  Test case "test_refc_pool_format" has passed with:
+    120 assertions out of 120 passed
+
+  Test case "test_refc_list" has passed with:
+    7 assertions out of 7 passed
+
+  Test case "test_encode_atom_t" has passed with:
+    1 assertion out of 1 passed
+
+  Test case "test_encode_binary_t" has passed with:
+    1 assertion out of 1 passed
+
+  Test case "test_encode_double_t" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_encode_long_t" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_match1" has passed with:
+    3 assertions out of 3 passed
+
+  Test case "test_match2" has passed with:
+    27 assertions out of 27 passed
+
+  Test case "test_match3" has passed with:
+    37 assertions out of 37 passed
+
+  Test case "test_initializer_list" has passed with:
+    46 assertions out of 46 passed
+
+  Test case "test_match_static" has passed with:
+    30 assertions out of 30 passed
+
+  Test case "test_subst" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_match_list" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_match_list_tail" has passed with:
+    1 assertion out of 1 passed
+    1 failed warning
+
+  Test case "test_eterm_var_match" has passed with:
+    20 assertions out of 20 passed
+
+  Test case "test_eterm_format_string" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_eterm_format_binary" has passed with:
+    10 assertions out of 10 passed
+
+  Test case "test_eterm_format_atom" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_eterm_format_long" has passed with:
+    6 assertions out of 6 passed
+
+  Test case "test_eterm_format_double" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_eterm_format_tuple" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_eterm_format_list" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_eterm_format_const" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_eterm_format_compound" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_eterm_var_type" has passed with:
+    18 assertions out of 18 passed
+
+  Test case "test_eterm_mfa_format" has passed with:
+    15 assertions out of 15 passed
+
+  Test case "test_eterm_mfa_format_bad" has passed with:
+    14 assertions out of 14 passed
+
+  Test case "test_encode_string" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_encode_atom" has passed with:
+    6 assertions out of 6 passed
+
+  Test case "test_encode_binary" has passed with:
+    1 assertion out of 1 passed
+
+  Test case "test_encode_double" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_encode_emptylist" has passed with:
+    4 assertions out of 4 passed
+
+  Test case "test_encode_list" has passed with:
+    3 assertions out of 3 passed
+
+  Test case "test_encode_long" has passed with:
+    6 assertions out of 6 passed
+
+  Test case "test_encode_pid" has passed with:
+    4 assertions out of 4 passed
+
+  Test case "test_encode_port" has passed with:
+    3 assertions out of 3 passed
+
+  Test case "test_encode_ref" has passed with:
+    4 assertions out of 4 passed
+
+  Test case "test_encode_tuple" has passed with:
+    3 assertions out of 3 passed
+
+  Test case "test_encode_trace" has passed with:
+    8 assertions out of 8 passed
+
+  Test case "test_encode_rpc" has passed with:
+    2 assertions out of 2 passed
+
+  Test case "test_type" has passed with:
+    13 assertions out of 13 passed
+
+  Test case "test_atomable" has passed with:
+    5 assertions out of 5 passed
+
+  Test case "test_atom" has passed with:
+    23 assertions out of 23 passed
+
+  Test case "test_bool" has passed with:
+    16 assertions out of 16 passed
+
+  Test case "test_binary" has passed with:
+    5 assertions out of 5 passed
+
+  Test case "test_list" has passed with:
+    18 assertions out of 18 passed
+
+  Test case "test_list3" has passed with:
+    27 assertions out of 27 passed
+
+  Test case "test_list4" has passed with:
+    5 assertions out of 5 passed
+
+  Test case "test_double" has passed with:
+    10 assertions out of 10 passed
+
+  Test case "test_long" has passed with:
+    9 assertions out of 9 passed
+
+  Test case "test_string" has passed with:
+    9 assertions out of 9 passed
+
+  Test case "test_pid" has passed with:
+    15 assertions out of 15 passed
+
+  Test case "test_map" has passed with:
+    11 assertions out of 11 passed
+
+  Test case "test_less_then" has passed with:
+    1 assertion out of 1 passed
+
+  Test case "test_port" has passed with:
+    14 assertions out of 14 passed
+
+  Test case "test_ref" has passed with:
+    20 assertions out of 20 passed
+
+  Test case "test_tuple" has passed with:
+    6 assertions out of 6 passed
+
+  Test case "test_tuple2" has passed with:
+    12 assertions out of 12 passed
+
+  Test case "test_tuple3" has passed with:
+    27 assertions out of 27 passed
+
+  Test case "test_trace" has passed with:
+    8 assertions out of 8 passed
+
+  Test case "test_varbind" has passed with:
+    10 assertions out of 10 passed
+
+  Test case "test_assign" has passed with:
+    12 assertions out of 12 passed
+
+  Test case "test_cast" has passed with:
+    10 assertions out of 10 passed
+
+  Test case "test_cast2" has passed with:
+    4 assertions out of 4 passed
+
+##### test-eterm exit=0
+##### test-connect
+Running 2 test cases...
+unknown location(0): [4;31;49mfatal error: in "test_async_queue": Throw location unknown (consider using BOOST_THROW_EXCEPTION)
+Dynamic exception type: boost::wrapexcept<boost::bad_weak_ptr>
+std::exception::what: tr1::bad_weak_ptr
+[0;39;49m
+/src/test/test_async_queue.cpp(65): [1;36;49mlast checkpoint[0;39;49m
+
+Test module "test_async_queue" has failed with:
+  1 test case out of 2 passed
+  1 test case out of 2 failed
+  1 test case out of 2 aborted
+  11 assertions out of 12 passed
+  1 assertion out of 12 failed
+
+  Test case "test_async_queue" was aborted with:
+    10 assertions out of 11 passed
+    1 assertion out of 11 failed
+
+  Test case "test_async_queue_concurrent" has passed with:
+    1 assertion out of 1 passed
+
+##### test-connect exit=201
+##### test-perf
+                       1000000 iterations
+                       Integer | latency:    15ns, speed:  62566476/s 
+                        Double | latency:     9ns, speed: 104004160/s 
+                          Bool | latency:     7ns, speed: 125738714/s 
+                        String | latency:    80ns, speed:  12462456/s 
+                         Atom1 | latency:    79ns, speed:  12561551/s 
+                         Atom2 | latency:    95ns, speed:  10442228/s 
+                       Binary1 | latency:   187ns, speed:   5335097/s 
+                       Binary2 | latency:    19ns, speed:  50342327/s 
+                        Tuple1 | latency:   188ns, speed:   5316745/s 
+                        Tuple2 | latency:    63ns, speed:  15794045/s 
+                         List1 | latency:   167ns, speed:   5987342/s 
+                         List2 | latency:    59ns, speed:  16740604/s 
+                   Apply speed | latency:  2825ns, speed:    353959/s 
+            Apply/Create speed | latency:  2329ns, speed:    429214/s 
+ Nested lists/tuples (1) speed | latency:  1116ns, speed:    896057/s 
+ Nested lists/tuples (2) speed | latency:   921ns, speed:   1085187/s 
+      Simple pattern match (1) | latency:   236ns, speed:   4229402/s 
+      Nested pattern match (2) | latency:   703ns, speed:   1421100/s 
+##### test-perf exit=0

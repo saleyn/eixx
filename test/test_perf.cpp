@@ -1,5 +1,6 @@
+#include <iostream>
 #include <eixx/alloc_std.hpp>
-//#include "test_alloc.hpp"   // Uses boost::pool_alloc, which does much worse
+//#include "test_alloc.hpp"   // Uses the former Boost pool allocator, which does much worse
 #include <eixx/eixx.hpp>
 #include <stdio.h>
 #include <sys/time.h>

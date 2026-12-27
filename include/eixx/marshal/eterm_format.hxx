@@ -48,8 +48,6 @@ limitations under the License.
 #include <eixx/marshal/defaults.hpp>
 #include <eixx/util/string_util.hpp>
 #include <eixx/eterm_exception.hpp>
-#include <boost/concept_check.hpp>
-//#include <boost/scope_exit.hpp>
 
 namespace eixx {
 namespace marshal {
@@ -201,7 +199,7 @@ namespace marshal {
                 dotp = true;
             else if (c == '#') {
                 long b = strtol(start, NULL, 10);
-                BOOST_ASSERT(b <= INT_MAX);
+                assert(b <= INT_MAX);
                 base  = (int)b;
                 start = p+1;
             } else
@@ -408,7 +406,7 @@ namespace marshal {
                         else if (p < end)
                             throw err_format_exception("Invalid byte delimiter in binary", p);
                     }
-                    auto begin = &v2[0];
+                    auto begin = v2.data();
                     ret = eterm<Alloc>(binary<Alloc>(begin, v2.size(), alloc));
                     *fmt = end + 2;
                 }

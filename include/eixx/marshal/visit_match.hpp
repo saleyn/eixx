@@ -25,8 +25,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _IMPL_VISIT_MATCH_HPP_
-#define _IMPL_VISIT_MATCH_HPP_
+#pragma once
 
 #include <eixx/marshal/visit.hpp>
 #include <eixx/marshal/tuple.hpp>
@@ -65,4 +64,3 @@ public:
 } // namespace eixx
 } // namespace eixx
 
-#endif // _IMPL_VISIT_MATCH_HPP_

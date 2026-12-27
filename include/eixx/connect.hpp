@@ -25,8 +25,7 @@ limitations under the License.
 
 ***** END LICENSE BLOCK *****
 */
-#ifndef _EIXX_CONNECT_HPP_
-#define _EIXX_CONNECT_HPP_
+#pragma once
 
 #include <eixx/connect/transport_msg.hpp>
 #include <eixx/connect/basic_otp_mailbox.hpp>
@@ -41,5 +40,3 @@ typedef connect::basic_otp_mailbox<allocator_t,    detail::recursive_mutex> otp_
 typedef connect::basic_otp_node<allocator_t,       detail::recursive_mutex> otp_node;
 
 } // namespace eixx
-
-#endif

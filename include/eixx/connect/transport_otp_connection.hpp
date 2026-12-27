@@ -26,15 +26,14 @@ limitations under the License.
  * ***** END LICENSE BLOCK *****
  */
 
-#ifndef _EIXX_TRANSPORT_OTP_CONNECTION_HPP_
-#define _EIXX_TRANSPORT_OTP_CONNECTION_HPP_
+#pragma once
 
+#include <deque>
 #include <memory>
-#include <boost/asio.hpp>
-#include <boost/bind.hpp>
-#include <boost/noncopyable.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/algorithm/string.hpp>
+#include <span>
+#include <eixx/connect/transport/concept.hpp>
+#include <eixx/connect/transport/runtime.hpp>
+#include <memory>
 #include <eixx/util/common.hpp>
 #include <eixx/util/string_util.hpp>
 #include <eixx/connect/verbose.hpp>
@@ -92,7 +91,6 @@ typedef EI_ULONGLONG DistFlags;
 namespace eixx {
 namespace connect {
 
-namespace posix = boost::asio::posix;
 
 /// Types of connections supported by this class.
 enum connection_type { UNDEFINED, TCP, UDS };
@@ -124,7 +122,7 @@ inline constexpr uint64_t LOCAL_FLAGS = (
                         | DFLAG_V4_NC
 #endif
 #ifdef DFLAG_UNLINK_ID
-                        // | DFLAG_UNLINK_ID
+                        | DFLAG_UNLINK_ID
 #endif
                         );
 
@@ -137,15 +135,18 @@ inline constexpr uint64_t LOCAL_FLAGS = (
 /// and communication between the Handler and transport layer.
 template <typename Handler, typename Alloc>
 class connection
-    : private boost::noncopyable
-    , public boost::enable_shared_from_this< connection<Handler, Alloc> >
+    : public std::enable_shared_from_this< connection<Handler, Alloc> >
 {
+public:
+    connection(const connection&) = delete;
+    connection& operator=(const connection&) = delete;
+
 protected:
     static const size_t         s_header_size;
     static const char           s_header_magic;
     static const eterm<Alloc>   s_null_cookie;
 
-    boost::asio::io_service&    m_io_service;
+    ::eixx::transport::io_context&    m_io_context;
     /// The handler used to process the incoming request.
     Handler*                    m_handler;
     connection_type             m_type;
@@ -165,7 +166,7 @@ protected:
     char*                       m_rd_ptr;
     char*                       m_rd_end;
 
-    std::deque<boost::asio::const_buffer> 
+    std::deque<std::span<const std::byte>>
                                 m_out_msg_queue[2]; /// Queues of outgoing data
                                                     /// First queue is used for cacheing messages
                                                     /// while the second queue is used for 
@@ -173,11 +174,12 @@ protected:
     size_t                      m_available_queue;  /// Index of the queue used for cacheing
     bool                        m_is_writing;
     bool                        m_connection_aborted;
+    size_t                      m_read_need;        /// bytes the next read waits for
 
     /// Construct a connection
-    connection(connection_type a_ct, boost::asio::io_service& a_svc, 
+    connection(connection_type a_ct, ::eixx::transport::io_context& a_svc, 
                Handler* a_h, const Alloc& a_alloc)
-        : m_io_service(a_svc), m_handler(a_h), m_type(a_ct)
+        : m_io_context(a_svc), m_handler(a_h), m_type(a_ct)
         , m_allocator(a_alloc)
         , m_got_header(false), m_packet_size(s_header_size)
         , m_in_msg_count(0), m_out_msg_count(0)
@@ -185,6 +187,7 @@ protected:
         , m_available_queue(0)
         , m_is_writing(false)
         , m_connection_aborted(false)
+        , m_read_need(s_header_size)
     {
         if (unlikely(handler()->verbose() >= VERBOSE_TRACE)) {
             std::stringstream s;
@@ -212,48 +215,49 @@ protected:
     /// Verboseness
     verbose_type verbose()    const { return m_handler->verbose(); }
 
-    void do_write(boost::asio::const_buffer& a_buf) {
+    void do_write(std::span<const std::byte> a_buf) {
         m_out_msg_queue[available_queue()].push_back(a_buf);
         do_write_internal();
     }
 
     void do_write_internal() {
         if (!m_is_writing && !m_out_msg_queue[available_queue()].empty()) {
-#if BOOST_VERSION >= 106600
-            std::deque<boost::asio::const_buffer> buffers = m_out_msg_queue[available_queue()];
-#else
-            typedef boost::asio::detail::consuming_buffers<
-                boost::asio::const_buffer, 
-                std::deque<boost::asio::const_buffer> 
-            > cb_t;
-            cb_t buffers(m_out_msg_queue[available_queue()]);
-#endif            
+            std::deque<std::span<const std::byte>> buffers = m_out_msg_queue[available_queue()];
             m_is_writing = true;
             flip_queues(); // Work on the data accumulated in the available_queue.
             if (unlikely(verbose() >= VERBOSE_WIRE)) {
-#if BOOST_VERSION >= 106600
-                auto begin = boost::asio::buffer_sequence_begin(buffers);
-                auto end = boost::asio::buffer_sequence_end(buffers);
-#else
-                auto begin = buffers.begin();
-                auto end = buffers.end();
-#endif
-                for(auto it=begin; it != end; ++it) {
+                for (const auto& l_b : buffers) {
                     std::stringstream s;
-                    s << "  async_write " << boost::asio::buffer_size(*it) << " bytes: " 
-                      << to_binary_string(boost::asio::buffer_cast<const char*>(*it),
-                                          boost::asio::buffer_size(*it));
+                    s << "  async_write " << l_b.size() << " bytes: "
+                      << to_binary_string(reinterpret_cast<const char*>(l_b.data()),
+                                          l_b.size());
                     m_handler->report_status(REPORT_INFO, s.str());
                 }
             }
-            auto pthis = this->shared_from_this();
-            async_write(buffers, boost::asio::transfer_all(), 
-                [pthis](auto& ec, std::size_t) { pthis->handle_write(ec); });
+            ::eixx::transport::spawn(m_io_context,
+                write_loop(this->shared_from_this(), std::move(buffers)));
         }
     }
 
-    void handle_write(const boost::system::error_code& err);
-    void handle_read (const boost::system::error_code& err, size_t bytes_transferred);
+    void handle_write(const std::error_code& err);
+    void handle_read (const std::error_code& err, size_t bytes_transferred);
+
+    /// Reads from the socket until the connection stops. Each completed read
+    /// is passed to handle_read(), which sets the size of the next read.
+    ::eixx::transport::task<void> read_loop(std::shared_ptr<connection> a_self);
+
+    /// Writes one batch of buffers, then calls handle_write().
+    ::eixx::transport::task<void> write_loop(std::shared_ptr<connection> a_self,
+                                       std::deque<std::span<const std::byte>> a_buffers);
+
+    /// Stream I/O used by the read and write loops. Implemented by each
+    /// transport over its own adapter. Failures are thrown as
+    /// std::system_error.
+    virtual ::eixx::transport::task<std::size_t>
+    stream_read_at_least(std::span<std::byte> a_buf, std::size_t a_min) = 0;
+
+    virtual ::eixx::transport::task<std::size_t>
+    stream_write_all(std::deque<std::span<const std::byte>> a_bufs) = 0;
 
     /// Decode distributed Erlang message.  The message must be fully
     /// stored in \a mbuf.
@@ -264,6 +268,9 @@ protected:
     int transport_msg_decode(const char *mbuf, size_t len, transport_msg<Alloc>& a_tm);
 
     void process_message(const char* a_buf, size_t a_size);
+
+    /// Answer {UNLINK_ID, Id, From, To} with {UNLINK_ID_ACK, Id, To, From}.
+    void send_unlink_id_ack(const transport_msg<Alloc>& a_tm);
 
     bool check_connected(const eterm<Alloc>* a_msg) {
         if (likely(!m_connection_aborted))
@@ -285,7 +292,7 @@ protected:
         char* data = allocate(sz);
         // Encode the packet to the allocated buffer.
         a_msg.encode(data, sz, s_header_size, true);
-        BOOST_ASSERT(*(data - 1) == s_header_magic);
+        assert(*(data - 1) == s_header_magic);
 
         if (unlikely(verbose() >= VERBOSE_MESSAGE)) {
             m_handler->report_status(REPORT_INFO, "client -> agent: " + a_msg.to_string());
@@ -294,9 +301,9 @@ protected:
                     to_binary_string(data, sz));
         }
 
-        boost::asio::const_buffer b(data, sz);
+        std::span<const std::byte> b(reinterpret_cast<const std::byte*>(data), sz);
         auto pthis = this->shared_from_this();
-        m_io_service.post([pthis, b]() { pthis->do_write(b); });
+        ::eixx::transport::post(m_io_context, [pthis, b]() { pthis->do_write(b); });
     }
 
     /// Get connection type from string. If successful the string is 
@@ -337,24 +344,13 @@ protected:
         m_connection_aborted = false;
         m_handler->on_connect(this);
 
-        const boost::asio::mutable_buffers_1 buffers(m_rd_end, rd_capacity());
-        auto  pthis = this->shared_from_this();
-        async_read(
-            buffers,
-            boost::asio::transfer_at_least(s_header_size),
-            [pthis](auto& ec, auto bytes) { pthis->handle_read(ec, bytes); }
-        );
+        m_read_need = s_header_size;
+        ::eixx::transport::spawn(m_io_context, read_loop(this->shared_from_this()));
     }
-
-    template <class MutableBuffers, class CompletionCondition, class ReadHandler>
-    void async_read(const MutableBuffers& b, const CompletionCondition& c, ReadHandler h);
-
-    template <class MutableBuffers, class CompletionCondition, class ReadHandler>
-    void async_write(const MutableBuffers& b, const CompletionCondition& c, ReadHandler h);
 
 public:
     using handler_type  = Handler;
-    using pointer       = boost::shared_ptr<connection<Handler, Alloc>>;
+    using pointer       = std::shared_ptr<connection<Handler, Alloc>>;
 
     /// Create a connection object given of specific type and connect to peer
     /// endpoint given by \a a_addr.
@@ -370,7 +366,7 @@ public:
     /// \endverbatim
     /// @param a_cookie security cookie.
     static pointer create(
-        boost::asio::io_service&    a_svc,
+        ::eixx::transport::io_context&    a_svc,
         handler_type*               a_h,
         uint32_t                    a_this_creation,
         atom                        a_this_node,
@@ -386,10 +382,10 @@ public:
     /// Close connection channel orderly by user. 
     ///
     /// This method needs to be invoked by user when the socket needs
-    /// to be disconnected orderly.  <tt>boost::asio::error::connection_aborted</tt>
+    /// to be disconnected orderly.  <tt>std::errc::connection_aborted</tt>
     /// error is reported in the on_disconnect() callback.
     virtual void stop() {
-        boost::system::error_code ec = boost::asio::error::connection_aborted;
+        std::error_code ec = std::make_error_code(std::errc::connection_aborted);
         this->stop(ec);
     }
 
@@ -398,7 +394,7 @@ public:
     /// This method needs to be invoked when there's a read/write error
     /// on the socket.
     /// @param e is the disconnect reason.
-    virtual void stop(const boost::system::error_code& e) {
+    virtual void stop(const std::error_code& e) {
         if (m_connection_aborted)
             return;
 
@@ -421,7 +417,7 @@ public:
     uint32_t                    local_creation()    const   { return m_this_creation; }
     atom                        cookie()            const   { return m_cookie; }
     Handler*                    handler()                   { return m_handler; }
-    boost::asio::io_service&    io_service()                { return m_io_service; }
+    ::eixx::transport::io_context&    io_context()                { return m_io_context; }
 
     /// Send a message \a a_msg to the remote node.
     void send(const transport_msg<Alloc>& a_msg);
@@ -440,4 +436,3 @@ public:
 
 #include <eixx/connect/transport_otp_connection.hxx>
 
-#endif // _EIXX_TRANSPORT_OTP_CONNECTION_HPP_

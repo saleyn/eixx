@@ -7,8 +7,7 @@
 // Created: 2010-06-21
 //----------------------------------------------------------------------------
 
-#ifndef _EIXX_TEST_HELPER_HPP_
-#define _EIXX_TEST_HELPER_HPP_
+#pragma once
 
 #include <eixx/connect/verbose.hpp>
 
@@ -45,6 +44,4 @@ public:
 typedef connect::verboseness verboseness;
 
 } // namespace eixx
-
-#endif // _EIXX_TEST_HELPER_HPP_
 

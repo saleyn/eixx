@@ -1,0 +1,23 @@
+# Task 3.1 scan: C++26 removals (run from repo root)
+## Dynamic exception specifications: grep -rnE 'throw\s*\(' include src test
+include/eixx/alloc_std_debug.hpp:50:        debug_allocator() throw() {}
+include/eixx/alloc_std_debug.hpp:51:        debug_allocator(const base_t& a) throw() : base_t(a) {}
+include/eixx/alloc_std_debug.hpp:52:        debug_allocator(const debug_allocator& a) throw() : base_t(a) {}
+include/eixx/alloc_std_debug.hpp:54:        debug_allocator(const debug_allocator<U>&) throw() {}
+include/eixx/alloc_std_debug.hpp:84:    allocator_t() throw() {}
+include/eixx/alloc_std_debug.hpp:85:    allocator_t(const base_t& a) throw() : base_t(a) {}
+include/eixx/alloc_std_debug.hpp:86:    allocator_t(const allocator_t& a) throw() : base_t(a) {}
+include/eixx/eterm_exception.hpp:54:    virtual ~eterm_exception() throw() {}
+include/eixx/eterm_exception.hpp:56:    virtual const char*         what()    const throw() { return m_msg.c_str(); }
+include/eixx/eterm_exception.hpp:120:    virtual ~err_unbound_variable() throw() {}
+include/eixx/eterm_exception.hpp:145:    const char* what() const throw() { return m_what.c_str(); }
+include/eixx/eterm_exception.hpp:169:    const char* what()  const throw() { return m_what.c_str(); }
+include/eixx/eterm_exception.hpp:193:    const char* what()  const throw() { return m_what.c_str(); }
+include/eixx/marshal/atom.hpp:174:    atom(const atom& s) throw() : m_index(s.m_index) {}
+
+## Variadic comma / ellipsis-before-comma: grep -rnE '\.\.\.\s*,' include src test
+include/eixx/util/string_util.hpp:40:/// \verbatim <<I1, I2, ..., In>> \endverbatim where <tt>Ik</tt> is
+include/eixx/util/string_util.hpp:54:/// \verbatim <<I1, I2, ..., In>> \endverbatim where <tt>Ik</tt> is
+
+## Array comparisons: grep -rnE '\b[a-zA-Z_]+\s*(==|!=|<|>)\s*[a-zA-Z_]+\s*;' limited to arrays is not greppable; checked by compiling with -Werror=array-compare-cxx26 (Clang 21, see clang21-scan)
+(see openspec/changes/cpp26-migration/post-fix-*.log and clang21-scan)
