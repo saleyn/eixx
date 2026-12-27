@@ -84,7 +84,7 @@ inline bool iequals_ascii(const std::string& a, const char* b)
     return false;
   for (size_t i = 0; i < n; ++i)
     if (std::tolower(static_cast<unsigned char>(a[i])) !=
-        std::tolower(static_cast<unsigned char>(b[i])))
+      std::tolower(static_cast<unsigned char>(b[i])))
       return false;
   return true;
 }

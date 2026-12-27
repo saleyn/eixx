@@ -615,7 +615,7 @@ handshake(std::string a_host, std::string a_epmd_port)
     ss << "<- RECV_CHALLENGE_ACK (error) reading ack header from node '"
          << this->remote_nodename() << "': "
          << (util::to_std_error(e.code()) == make_error_code(util::eixx_error::eof)
-             ? "Possibly bad cookie?" : e.code().message());
+           ? "Possibly bad cookie?" : e.code().message());
     fail(ss.str());
     co_return;
   }

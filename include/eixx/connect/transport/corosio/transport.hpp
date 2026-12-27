@@ -184,21 +184,21 @@ public:
   void async_connect(const endpoint& a_ep, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::connect_op(m_socket, a_ep,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                            std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_read_some(std::span<std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::read_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                         std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_write_some(std::span<const std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::write_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                          std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   //--- Awaitable forms. Failures are thrown as std::system_error.
@@ -281,7 +281,7 @@ public:
                      Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::resolve_op(m_res, a_host, a_svc,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                            std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   /// Resolves host and service. Failures are thrown as std::system_error.
@@ -315,7 +315,7 @@ public:
   void async_accept(Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::accept_op(m_acc, m_accepted,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                           std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   /// Moves the connection accepted by the last async_accept() into a stream.
@@ -361,21 +361,21 @@ public:
   void async_connect(const endpoint& a_ep, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::connect_op(m_socket, a_ep,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                            std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_read_some(std::span<std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::read_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                         std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_write_some(std::span<const std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::write_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                          std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   //--- Awaitable forms. Failures are thrown as std::system_error.
@@ -457,7 +457,7 @@ public:
     if (auto l_ec = m_acc.open())
     throw std::system_error(l_ec, "uds open");
     if (auto l_ec = m_acc.bind(l_ep,
-          ::boost::corosio::bind_option::unlink_existing))
+                               ::boost::corosio::bind_option::unlink_existing))
     throw std::system_error(l_ec, "uds bind");
     if (auto l_ec = m_acc.listen())
     throw std::system_error(l_ec, "uds listen");
@@ -467,7 +467,7 @@ public:
   void async_accept(Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::accept_op(m_acc, m_accepted,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                           std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   /// Awaitable form of async_accept. Failures are thrown as std::system_error.

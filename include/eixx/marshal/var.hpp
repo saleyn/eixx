@@ -136,7 +136,7 @@ public:
   std::ostream& dump(std::ostream& out, const varbind<Alloc>* binding = NULL) const {
     const eterm<Alloc>* term = binding ? binding->find(name()) : NULL;
     return out << (term && check_type(*term)
-            ? term->to_string(std::string::npos, binding) : to_string());
+                   ? term->to_string(std::string::npos, binding) : to_string());
   }
 };
 

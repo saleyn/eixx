@@ -123,27 +123,27 @@ public:
    * @throw err_bad_argument if node is empty or greater than MAX_NODE_LENGTH
    */
   ref(const atom& node, const uint32_t* a_ids, uint16_t n, uint32_t creation,
-      const Alloc& a_alloc = Alloc())
+    const Alloc& a_alloc = Alloc())
   {
     init(node, a_ids, n, creation, a_alloc);
   }
 
   template <uint16_t N>
   ref(const atom& node, uint32_t (&ids)[N], uint32_t creation,
-      const Alloc& a_alloc = Alloc())
+    const Alloc& a_alloc = Alloc())
     : ref(node, ids, N, creation, a_alloc)
   {
     static_assert(N >= 3 && N <= 5);
   }
 
   ref(const atom& node, uint32_t id0, uint32_t id1, uint32_t id2, uint32_t creation,
-      const Alloc& a_alloc = Alloc())
+    const Alloc& a_alloc = Alloc())
     : ref(node, {id0, id1, id2}, creation, a_alloc)
   {}
 
   // For internal use
   ref(const atom& node, std::initializer_list<uint32_t> a_ids, uint32_t creation,
-      const Alloc& a_alloc = Alloc())
+    const Alloc& a_alloc = Alloc())
     : ref(node, &*a_ids.begin(), (uint16_t)a_ids.size(), creation, a_alloc)
   {
     if (a_ids.size() > UINT16_MAX)

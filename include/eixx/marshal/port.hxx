@@ -40,13 +40,13 @@ port<Alloc>::port(const char *buf, uintptr_t& idx, [[maybe_unused]] size_t size,
   const char* s0  = s;
   uint8_t     tag = get8(s);
   if (tag != ERL_PORT_EXT
-#ifdef ERL_NEW_PORT_EXT
-      && tag != ERL_NEW_PORT_EXT
-#endif
-#ifdef ERL_V4_PORT_EXT
-      && tag != ERL_V4_PORT_EXT
-#endif
-      )
+      #ifdef ERL_NEW_PORT_EXT
+    && tag != ERL_NEW_PORT_EXT
+      #endif
+      #ifdef ERL_V4_PORT_EXT
+    && tag != ERL_V4_PORT_EXT
+      #endif
+    )
     throw err_decode_exception("Error decoding port's type", idx, tag);
 
   const uint8_t atom_tag = get8(s);

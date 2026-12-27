@@ -76,14 +76,14 @@ TEST_CASE("test_refc_format")
       CHECK((2) == (g_alloc_count));
       eterm<my_alloc> term = eterm<my_alloc>::format(alloc,
         "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a]", 
-            1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+                                                     1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
       CHECK((LIST) == (term.type()));
       CHECK((2+(6*2)) == (g_alloc_count));
 
       for (int j=0; j <= 10; j++)
         eterm<my_alloc> term2 = eterm<my_alloc>::format(alloc, 
           "{~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a}", 
-              1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+                                                        1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
     }
   }
   CHECK((2) == (g_alloc_count));
@@ -97,13 +97,13 @@ TEST_CASE("test_refc_pool_format")
     for (int i=0; i < 10; i++) {
       eterm<my_alloc> term = eterm<my_alloc>::format(alloc, 
         "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a]", 
-            1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+                                                     1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
       CHECK((LIST) == (term.type()));
 
       for (int j=0; j <= 10; j++) {
         eterm<my_alloc> term2 = eterm<my_alloc>::format(alloc, 
           "{~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a}", 
-              1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+                                                        1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
         CHECK((TUPLE) == (term2.type()));
       }
     }

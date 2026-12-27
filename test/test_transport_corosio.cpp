@@ -55,32 +55,32 @@ void run_exchange(corosio::io_context& a_ctx, Acceptor& a_acc,
 
   l_server_read = [&]() {
     l_server->async_read_some(l_sbuf,
-      [&](std::error_code l_ec, std::size_t l_n) {
-        if (l_ec) {
-          a_err = l_ec;
-          return;
-        }
-        a_received.append(reinterpret_cast<const char*>(l_sbuf.data()), l_n);
-        l_server->async_write_some(
-          std::span<const std::byte>(l_sbuf.data(), l_n),
-          [&](std::error_code, std::size_t) {
-            if (a_received.size() < a_msg.size())
-            l_server_read();
-          });
-      });
+                              [&](std::error_code l_ec, std::size_t l_n) {
+                                if (l_ec) {
+                                  a_err = l_ec;
+                                  return;
+                                }
+                                a_received.append(reinterpret_cast<const char*>(l_sbuf.data()), l_n);
+                                l_server->async_write_some(
+                                  std::span<const std::byte>(l_sbuf.data(), l_n),
+                                  [&](std::error_code, std::size_t) {
+                                    if (a_received.size() < a_msg.size())
+                                    l_server_read();
+                                  });
+                              });
   };
 
   l_client_read = [&]() {
     l_client->async_read_some(l_cbuf,
-      [&](std::error_code l_ec, std::size_t l_n) {
-        if (l_ec) {
-          a_err = l_ec;
-          return;
-        }
-        a_echoed.append(reinterpret_cast<const char*>(l_cbuf.data()), l_n);
-        if (a_echoed.size() < a_msg.size())
-        l_client_read();
-      });
+                              [&](std::error_code l_ec, std::size_t l_n) {
+                                if (l_ec) {
+                                  a_err = l_ec;
+                                  return;
+                                }
+                                a_echoed.append(reinterpret_cast<const char*>(l_cbuf.data()), l_n);
+                                if (a_echoed.size() < a_msg.size())
+                                l_client_read();
+                              });
   };
 
   a_acc.async_accept([&](std::error_code l_ec) {
@@ -123,7 +123,7 @@ TEST_CASE("test_corosio_tcp_exchange")
 {
   corosio::io_context ctx;
   tc::tcp_acceptor acc(ctx,
-    corosio::endpoint(corosio::ipv4_address::loopback(), 0));
+                       corosio::endpoint(corosio::ipv4_address::loopback(), 0));
   const std::uint16_t port = acc.local_endpoint().port();
   REQUIRE(port != 0);
 
@@ -131,8 +131,8 @@ TEST_CASE("test_corosio_tcp_exchange")
   std::error_code err;
   const std::string msg = make_msg();
   run_exchange<tc::tcp_acceptor, tc::tcp_stream>(ctx, acc,
-    corosio::endpoint(corosio::ipv4_address::loopback(), port), msg,
-    received, echoed, err);
+                                                 corosio::endpoint(corosio::ipv4_address::loopback(), port), msg,
+                                                 received, echoed, err);
 
   INFO("error: " << err.message());
   REQUIRE(!err);
@@ -158,7 +158,7 @@ TEST_CASE("test_corosio_uds_exchange")
   auto [l_ec, l_ep] = corosio::make_local_endpoint(l_path.string());
   REQUIRE(!l_ec);
   run_exchange<tc::uds_acceptor, tc::uds_stream>(ctx, acc, l_ep, msg,
-    received, echoed, err);
+                                                 received, echoed, err);
 
   acc.close();
   std::filesystem::remove(l_path);

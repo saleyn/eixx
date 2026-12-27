@@ -79,10 +79,10 @@ public:
     : tuple<Alloc>(buf, idx, a_size, a_alloc)
   {
     if (size() != 5 || (*this)[0].type() != LONG
-            || (*this)[1].type() != LONG
-            || (*this)[2].type() != LONG
-            || (*this)[3].type() != PID
-            || (*this)[4].type() != LONG)
+        || (*this)[1].type() != LONG
+        || (*this)[2].type() != LONG
+        || (*this)[3].type() != PID
+        || (*this)[4].type() != LONG)
       throw err_decode_exception("Invalid trace token type!", idx);
   }
 

@@ -166,7 +166,7 @@ take_link_message(transport_msg<Alloc>* a_msg)
 
       case transport_msg<Alloc>::MONITOR_P:
       assert((a_msg->recipient().type() == PID && a_msg->recipient_pid() == self())
-                 || a_msg->recipient().to_atom() == m_name);
+             || a_msg->recipient().to_atom() == m_name);
       m_monitors.insert(
         std::pair<ref<Alloc>, epid<Alloc> >(a_msg->get_ref(), a_msg->sender_pid()));
       break;

@@ -40,10 +40,10 @@ void epid<Alloc>::decode(const char *buf, uintptr_t& idx, [[maybe_unused]] size_
   const char* s0  = s;
   uint8_t     tag = get8(s);
   if (tag != ERL_PID_EXT
-#ifdef ERL_NEW_PID_EXT
-      && tag != ERL_NEW_PID_EXT
-#endif
-      )
+      #ifdef ERL_NEW_PID_EXT
+    && tag != ERL_NEW_PID_EXT
+      #endif
+    )
     throw err_decode_exception("Error decoding pid's type", idx, tag);
 
   const uint8_t atom_tag = get8(s);

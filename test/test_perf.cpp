@@ -164,9 +164,9 @@ int main(int argc, char* argv[]) {
     iterations /= 10;
     for (int j=0, e = iterations; j < e; j++) {
       auto x = tuple::make(am_md, xchg, instr,
-            list::make(tuple::make(am_q,
-                  list::make(tuple::make(1.2345, 100000)),
-                  list::make(tuple::make(1.2355, 200000)))));
+                           list::make(tuple::make(am_q,
+                                                  list::make(tuple::make(1.2345, 100000)),
+                                                  list::make(tuple::make(1.2355, 200000)))));
       size += x.encode_size();
     }
     t.sample("Nested lists/tuples (1) speed", true, size);

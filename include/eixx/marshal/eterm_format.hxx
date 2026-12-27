@@ -271,7 +271,7 @@ namespace marshal {
 
   template <class Alloc>
   static bool ptuple(const char** fmt, va_list* pap,
-                    vector<Alloc>& v, Alloc& a_alloc)
+                     vector<Alloc>& v, Alloc& a_alloc)
   {
     bool res = false;
 
@@ -303,7 +303,7 @@ namespace marshal {
 
   template <class Alloc>
   static bool plist(const char** fmt, va_list* pap,
-                   vector<Alloc>& v, Alloc& a_alloc)
+                    vector<Alloc>& v, Alloc& a_alloc)
   {
     bool res = false;
 

@@ -248,7 +248,7 @@ protected:
 
   /// Writes one batch of buffers, then calls handle_write().
   ::eixx::transport::task<void> write_loop(std::shared_ptr<connection> a_self,
-                                     std::deque<std::span<const std::byte>> a_buffers);
+                                           std::deque<std::span<const std::byte>> a_buffers);
 
   /// Stream I/O used by the read and write loops. Implemented by each
   /// transport over its own adapter. Failures are thrown as
@@ -277,8 +277,8 @@ protected:
       return true;
 
     ON_ERROR_CALLBACK(this, "Connection closed"
-                << (a_msg ? ", message dropped: " : "")
-                << (a_msg ? a_msg->to_string() : ""));
+                      << (a_msg ? ", message dropped: " : "")
+                      << (a_msg ? a_msg->to_string() : ""));
     return false;
   }
 

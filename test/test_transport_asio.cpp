@@ -38,7 +38,7 @@ TEST_CASE("test_asio_tcp_loopback")
 {
   ::asio::io_context io;
   ta::acceptor_adapter acc(io,
-    ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
+                           ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
   auto port = acc.local_endpoint().port();
   REQUIRE(port != 0);
 
@@ -107,7 +107,7 @@ TEST_CASE("test_asio_tcp_loopback_awaitable")
 {
   ::asio::io_context io;
   ta::acceptor_adapter acc(io,
-    ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
+                           ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
   const auto port = acc.local_endpoint().port();
   REQUIRE(port != 0);
 

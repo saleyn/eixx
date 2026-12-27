@@ -125,7 +125,7 @@ TEST_CASE("test_eterm_format_const")
 
   eterm et = eterm::format(alloc,
     "[~i, 10, 2.5, abc, \"efg\", {~f, ~i}, ~a]",
-        1,                         2.1, 10, "xx");
+                           1,                         2.1, 10, "xx");
 
   REQUIRE((LIST) == (et.type()));
   REQUIRE(("[1,10,2.5,abc,\"efg\",{2.1,10},xx]") == (et.to_string()));
@@ -139,7 +139,7 @@ TEST_CASE("test_eterm_format_compound")
 
   eterm et = eterm::format(alloc, 
     "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~w, ~a]", 
-        1,   "ab", 2,  "xx", 3,   2.1, 10, &a, "abc");
+                           1,   "ab", 2,  "xx", 3,   2.1, 10, &a, "abc");
 
   REQUIRE((LIST) == (et.type()));
   REQUIRE(("[1,[{\"ab\",2},{xx,3}],{2.1,10},xyz,abc]") == (et.to_string()));

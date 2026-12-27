@@ -83,24 +83,24 @@ public:
 
   /// Encode a tuple containing RPC call details
   static tuple<Alloc> encode_rpc(const epid<Alloc>& a_from,
-              const atom& a_mod, const atom& a_fun,
-              const list<Alloc>& a_args,
-              const eterm<Alloc>& a_gleader)
+                                 const atom& a_mod, const atom& a_fun,
+                                 const list<Alloc>& a_args,
+                                 const eterm<Alloc>& a_gleader)
   {
     // {Self, {call, Mod, Fun, Args, GroupLeader}}
     return tuple<Alloc>::make(a_from,
-          tuple<Alloc>::make(am_call, a_mod, a_fun, a_args, a_gleader));
+                              tuple<Alloc>::make(am_call, a_mod, a_fun, a_args, a_gleader));
   }
 
   /// Encode a tuple containing RPC cast details
   static tuple<Alloc> encode_rpc_cast(const epid<Alloc>& /*a_from*/,
-              const atom& a_mod, const atom& a_fun,
-              const list<Alloc>& a_args,
-              const eterm<Alloc>& a_gleader)
+                                      const atom& a_mod, const atom& a_fun,
+                                      const list<Alloc>& a_args,
+                                      const eterm<Alloc>& a_gleader)
   {
     // {'$gen_cast', { cast, Mod, Fun, Args, GroupLeader}}
     return tuple<Alloc>::make(am_gen_cast,
-          tuple<Alloc>::make(am_cast, a_mod, a_fun, a_args, a_gleader));
+                              tuple<Alloc>::make(am_cast, a_mod, a_fun, a_args, a_gleader));
   }
 
   static eterm<Alloc> decode_rpc(const eterm<Alloc>& a_msg) {
@@ -131,7 +131,7 @@ public:
         },
         0,
         "{'$gen_call', {~w, ~w}, {call, ~w, ~w, ~w, ~w}}",
-                           P,  R,          M,  F,  A,  G),
+                         P,  R,          M,  F,  A,  G),
 
       marshal::eterm_pattern_action<Alloc>(
         this->get_allocator(),
@@ -140,7 +140,7 @@ public:
         },
         1,
         "{'$gen_cast', {cast, ~w, ~w, ~w, ~w}}",
-                                 M,  F,  A,  G),
+                               M,  F,  A,  G),
 
       marshal::eterm_pattern_action<Alloc>(
         this->get_allocator(),
@@ -149,7 +149,7 @@ public:
         },
         2,
         "{_, {~w, ~w}, _Cmd}}",
-                 P,  R)
+               P,  R)
     };
 
     m_self->async_match(s_matcher, *this, std::chrono::milliseconds(-1), -1);

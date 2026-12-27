@@ -68,9 +68,9 @@ create_mailbox(const atom& a_name, ::eixx::transport::io_context* a_svc)
   {
     lock_guard<Mutex> g(s_free_list_lock);
     if (!s_free_list.empty() &&
-        std::chrono::duration_cast<std::chrono::seconds>(
-          std::chrono::system_clock::now() -
-          s_free_list.back()->time_freed()) > s_min_retention)
+      std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now() -
+        s_free_list.back()->time_freed()) > s_min_retention)
     {
       p = s_free_list.back();
       s_free_list.pop();
@@ -209,7 +209,7 @@ void basic_otp_mailbox_registry<Alloc, Mutex>::names(std::list<atom>& list)
   lock_guard<Mutex> guard(m_lock);
   list.resize(m_by_name.size());
   for(typename std::map<atom, mailbox_ptr>::const_iterator
-      it = m_by_name.begin(), end = m_by_name.end(); it != end; ++it)
+    it = m_by_name.begin(), end = m_by_name.end(); it != end; ++it)
     list.push_back(it->first);
 }
 
@@ -220,7 +220,7 @@ void basic_otp_mailbox_registry<Alloc, Mutex>::pids(std::list<epid<Alloc> >& lis
   lock_guard<Mutex> guard(m_lock);
   list.resize(m_by_pid.size());
   for(typename std::map<epid<Alloc>, mailbox_ptr>::const_iterator
-      it = m_by_pid.begin(), end = m_by_pid.eend(); it != end; ++it)
+    it = m_by_pid.begin(), end = m_by_pid.eend(); it != end; ++it)
     list.push_back(it->first);
 }
 

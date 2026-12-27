@@ -152,7 +152,7 @@ public:
     if (size() != rhs.size())
       return false;
     for(const_iterator it1 = begin(),
-        it2 = rhs.begin(), iend = end(); it1 != iend; ++it1, ++it2)
+      it2 = rhs.begin(), iend = end(); it1 != iend; ++it1, ++it2)
     {
       if (!(*it1 == *it2))
         return false;
@@ -166,7 +166,7 @@ public:
     if (size() > rhs.size())
       return false;
     for(const_iterator it1 = begin(),
-        it2 = rhs.begin(), iend = end(); it1 != iend; ++it1, ++it2)
+      it2 = rhs.begin(), iend = end(); it1 != iend; ++it1, ++it2)
     {
       if (!(*it1 < *it2))
         return false;

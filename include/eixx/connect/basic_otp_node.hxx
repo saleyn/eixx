@@ -204,7 +204,7 @@ close()
 {
   m_mailboxes.clear();
   for(typename conn_hash_map::iterator
-      it = m_connections.begin(), end = m_connections.end(); it != end; ++it)
+    it = m_connections.begin(), end = m_connections.end(); it != end; ++it)
     it->second->disconnect();
   m_connections.clear();
 }
@@ -232,7 +232,7 @@ template <typename Alloc, typename Mutex, typename Transport>
 template <typename CompletionHandler>
 void basic_otp_node<Alloc, Mutex, Transport>::
 connect(CompletionHandler h, const atom& a_remote_node, const atom& a_cookie,
-        int a_reconnect_secs)
+    int a_reconnect_secs)
 {
   lock_guard<Mutex> guard(m_lock);
   typename conn_hash_map::iterator it = m_connections.find(a_remote_node);
@@ -391,8 +391,8 @@ send_rpc(const epid<Alloc>& a_from,
 template <typename Alloc, typename Mutex, typename Transport>
 void inline basic_otp_node<Alloc, Mutex, Transport>::
 send_rpc_cast(const epid<Alloc>& a_from,
-         const atom& a_node, const atom& a_mod, const atom& a_fun,
-         const list<Alloc>& args, const epid<Alloc>* gleader)
+              const atom& a_node, const atom& a_mod, const atom& a_fun,
+              const list<Alloc>& args, const epid<Alloc>* gleader)
 {
   static const atom rex("rex");
   transport_msg<Alloc> tm;
@@ -413,7 +413,7 @@ send_exit(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
 template <typename Alloc, typename Mutex, typename Transport>
 void inline basic_otp_node<Alloc, Mutex, Transport>::
 send_exit2(const epid<Alloc>& a_from, const epid<Alloc>& a_to,
-          const eterm<Alloc>& a_reason)
+           const eterm<Alloc>& a_reason)
 {
   transport_msg<Alloc> tm;
   tm.set_exit2(a_from, a_to, a_reason, m_allocator);

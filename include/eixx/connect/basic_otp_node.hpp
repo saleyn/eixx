@@ -344,8 +344,8 @@ public:
   /// @throws err_no_process
   /// @throws err_connection
   void send_rpc_cast(const epid<Alloc>& a_from, const atom& a_to_node,
-                 const atom& a_mod, const atom& a_fun, const list<Alloc>& args,
-                const epid<Alloc>* gleader = NULL);
+                     const atom& a_mod, const atom& a_fun, const list<Alloc>& args,
+                     const epid<Alloc>* gleader = NULL);
 
   /// Attempt to kill a remote process by sending
   /// an exit message to a_pid, with reason \a a_reason

@@ -130,12 +130,12 @@ public:
 
   static pointer
   connect(connect_completion_handler      h,
-          ::eixx::transport::io_context&        a_svc,
-          basic_otp_node<Alloc,Mutex>*    a_node,
-          atom                            a_remote_nodename,
-          atom                            a_cookie,
-          int                             a_reconnect_secs = 0,
-          const Alloc&                    a_alloc = Alloc())
+      ::eixx::transport::io_context&        a_svc,
+      basic_otp_node<Alloc,Mutex>*    a_node,
+      atom                            a_remote_nodename,
+      atom                            a_cookie,
+      int                             a_reconnect_secs = 0,
+      const Alloc&                    a_alloc = Alloc())
   {
     pointer p(new basic_otp_connection<Alloc,Mutex>(
       h, a_svc, a_node, a_remote_nodename, a_cookie, a_reconnect_secs, a_alloc));
