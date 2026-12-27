@@ -57,8 +57,8 @@
 
 - [x] 8.1 Remove the Boost find-package logic and Boost link targets from `CMakeLists.txt`, `src/CMakeLists.txt`, and `test/CMakeLists.txt`; verify configure and build succeed with Boost uninstalled
   - Done: the `find_package(Boost)` block, the Boost compile definitions, the Boost include and link directories, and the Boost link targets are removed. Also removed: `BOOST_REQUIRE` in `src/test_node.cpp` and `Requires: boost` in `eixx.pc.in`. Verified: configure and build of a fresh tree (`c5`, GCC 14) with `/usr/include/boost` hidden by an empty mount, and all three test binaries pass.
-- [ ] 8.2 Remove Boost from the GitHub Actions workflow and its package install steps; verify all four matrix jobs pass without Boost
-  - Edited: `libboost-all-dev` and the `-DBOOST_ROOT` and `-DBoost_INCLUDE_DIR` flags are removed from `.github/workflows/ci.yml`. Open: the four matrix jobs have not run on GitHub. Locally only the GCC 14 path was built without Boost (8.1).
+- [x] 8.2 Remove Boost from the GitHub Actions workflow and its package install steps; verify all four matrix jobs pass without Boost
+  - Done: `libboost-all-dev` and the Boost flags are removed from `.github/workflows/ci.yml`. GitHub Actions run 51964183696 on PR 56 (merge commit d92be43) passed all six jobs with no Boost installed. The four required matrix jobs are part of those six.
 - [x] 8.3 Run the source scan for `boost/` and `boost::` across `include/`, `src/`, and `test/`; verify it finds no matches
   - Done: the scan of `include/`, `src/`, and `test/` finds no `boost/` or `boost::` after `src/server.hpp` was deleted.
 

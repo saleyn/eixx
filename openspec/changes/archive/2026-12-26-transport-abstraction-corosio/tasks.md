@@ -61,12 +61,14 @@
   - Progress: 5.1 found UDS support, so the POSIX fallback named in this task is not built. The `corosio` backend uses Corosio's `local_stream_socket` and `local_stream_acceptor` instead (`uds_stream`, `uds_acceptor` in `eixx/connect/transport/corosio/transport.hpp`). The verification is done: the UDS echo test in `test-corosio` passes, 10 of 10 runs.
 - [x] 5.3 Exclude UDS on non-POSIX systems (Windows); verify configure succeeds on Linux and on a simulated non-POSIX platform flag, and that UDS is left out of the build when the flag is set
   - Progress: CMake sets `EIXX_HAS_UDS` (1 on Linux, 0 on Windows or with the test hook `EIXX_SIMULATE_NON_POSIX=ON`) for every target. When it is 0, the UDS types, the UDS connection, the `uds://` factory branch and the concept's `uds_stream` requirement are left out. Configure succeeds on all paths. Results in the GCC 14 container: asio with UDS 2000 assertions / 78 cases; asio without UDS 1795 / 77; corosio with UDS 13 / 4; corosio without UDS 9 / 3. All pass. Not verified: a real Windows build, which this environment cannot run.
-- [ ] 6.1 Add CI jobs that run the full suite with both backends on the GCC 14 and Clang 17 floor; verify both jobs are green on the branch
-  - Progress: `.github/workflows/ci.yml` has a corosio job next to each asio job on GCC 14 and Clang 17 (`-DEIXX_TRANSPORT`). Not verified on GitHub: the branch is not pushed. The same configurations pass locally in the GCC 14 container (task 4.4), so the corosio jobs should build and pass once pushed. The local run used GCC 14 only; the Clang 17 jobs are not run here.
+## 6. CI and release
+
+- [x] 6.1 Add CI jobs that run the full suite with both backends on the GCC 14 and Clang 17 floor; verify both jobs are green on the branch
+  - Done: GitHub Actions run 51964183696 on PR 56 (merge commit d92be43) ran the corosio jobs green on GCC 14 and Clang 17, next to the asio jobs. Running the full suite under corosio is covered by 4.4; ctest now runs test-eixx, test-connect, test-lockfree, and test-corosio.
 - [x] 6.2 Document the breaking change for Corosio callers in the release notes; verify the notes list each changed public signature
   - Done: the CHANGELOG "Breaking changes" section has a corosio entry. It lists each public signature whose type changes under `corosio` (the `io_context` parameters and accessors, `create_mailbox`, and `async_queue`), the Asio names that no longer compile, and the error-code and `post` behaviour. It was checked against the headers. The entry covers the release notes only; the migration-notes file is for the Boost removal.
 
 ## Workflow follow-up
 
-- Decide the default backend for release after group 4 results are in.
+- Done: the default backend stays `asio`. Corosio is opt-in because switching the default breaks callers that name Asio types (see the CHANGELOG breaking-change entry). Revisit this for a major release, after the corosio jobs have run on several releases.
 - Archive the change after review.

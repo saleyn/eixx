@@ -39,8 +39,8 @@
 
 ## 5. Continuous integration
 
-- [ ] 5.1 Add the GitHub Actions workflow with the matrix GCC 14, newest GCC, Clang 17, newest Clang; verify the workflow runs green on the branch for all four jobs
-  - Written: `.github/workflows/ci.yml`, matrix GCC 14 (`gcc:14`), GCC 16 (`gcc:16`), Clang 17 (`silkeh/clang:17`), and Clang 21 (`silkeh/clang:21`). The images are the ones used for the local runs. Not verified: the workflow has not run on GitHub. Open: push the branch and confirm all four jobs are green. Also confirm that `actions/checkout` runs inside these containers.
+- [x] 5.1 Add the GitHub Actions workflow with the matrix GCC 14, newest GCC, Clang 17, newest Clang; verify the workflow runs green on the branch for all four jobs
+  - Done: GitHub Actions run 51964183696 on PR 56 (merge commit d92be43) ran all six jobs green: GCC 14, GCC 16, Clang 17, and Clang 21 for asio, plus the GCC 14 and Clang 17 corosio jobs. The four named jobs are a subset of the six. The workflow was written in the first pass (matrix images in `.github/workflows/ci.yml`) and needed one fix for Clang: see commit 990b773.
 - [x] 5.2 Delete `.travis.yml` and remove Travis references from the repository; verify `grep -ri travis` finds nothing outside the change's own records
   - Result: `.travis.yml` deleted (unstaged working-tree deletion). `grep -ril travis` outside `.git`, `openspec/`, and `graphify-out/` finds nothing.
 - [x] 5.3 Add release notes listing the breaking compiler floor change; verify the notes state GCC 14, Clang 17, and the GCC 13 and Clang 16 cutoff
