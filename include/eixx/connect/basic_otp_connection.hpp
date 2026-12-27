@@ -51,7 +51,7 @@ public:
     void (basic_otp_connection<Alloc,Mutex>* a_con,
           const std::string& err)>  connect_completion_handler;
 private:
-  ::eixx::transport::io_context&            m_io_context;
+  ::eixx::transport::io_context&      m_io_context;
   typename connection_type::pointer   m_transport;
   basic_otp_node<Alloc,Mutex>*        m_node;
   atom                                m_remote_nodename;
@@ -59,13 +59,13 @@ private:
   const Alloc&                        m_alloc;
   connect_completion_handler          m_on_connect_status;
   bool                                m_connected;
-  ::eixx::transport::timer_t     m_reconnect_timer;
+  ::eixx::transport::timer_t          m_reconnect_timer;
   int                                 m_reconnect_secs;
   bool                                m_abort;
 
   basic_otp_connection(
       connect_completion_handler      h,
-      ::eixx::transport::io_context&        a_svc,
+      ::eixx::transport::io_context&  a_svc,
       basic_otp_node<Alloc,Mutex>*    a_node,
       atom                            a_remote_nodename,
       atom                            a_cookie,
@@ -116,21 +116,21 @@ private:
 public:
   using pointer = std::shared_ptr<basic_otp_connection<Alloc,Mutex>>;
 
-  ::eixx::transport::io_context&     io_context()             { return m_io_context;      }
-  connection_type*             transport()              { return m_transport.get(); }
-  verbose_type                 verbose()          const { return m_node->verbose(); }
-  basic_otp_node<Alloc,Mutex>* node()                   { return m_node;            }
-  atom                         remote_nodename()  const { return m_remote_nodename; }
+  ::eixx::transport::io_context&  io_context()            { return m_io_context;      }
+  connection_type*                transport()             { return m_transport.get(); }
+  verbose_type                    verbose()         const { return m_node->verbose(); }
+  basic_otp_node<Alloc,Mutex>*    node()                  { return m_node;            }
+  atom                            remote_nodename() const { return m_remote_nodename; }
 
-  bool  connected()                               const { return m_connected;       }
-  int   reconnect_timeout()                       const { return m_reconnect_secs;  }
+  bool  connected()                                 const { return m_connected;       }
+  int   reconnect_timeout()                         const { return m_reconnect_secs;  }
 
   /// Set new reconnect timeout in seconds
   void reconnect_timeout(int a_reconnect_secs) { m_reconnect_secs = a_reconnect_secs; }
 
   static pointer
-  connect(connect_completion_handler      h,
-      ::eixx::transport::io_context&        a_svc,
+  connect(connect_completion_handler  h,
+      ::eixx::transport::io_context&  a_svc,
       basic_otp_node<Alloc,Mutex>*    a_node,
       atom                            a_remote_nodename,
       atom                            a_cookie,
@@ -223,9 +223,9 @@ public:
     } catch (std::exception& e) {
       std::stringstream s;
       s << "Got message " << a_tm.type_string() << std::endl
-                  << "  cntrl: " << a_tm.cntrl() << std::endl
-                  << "  msg..: " << a_tm.msg() << std::endl
-                  << "  error: " << e.what();
+        << "  cntrl: "    << a_tm.cntrl()       << std::endl
+        << "  msg..: "    << a_tm.msg()         << std::endl
+        << "  error: "    << e.what();
       report_status(REPORT_INFO, s.str());
     }
   }

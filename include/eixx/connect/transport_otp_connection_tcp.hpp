@@ -94,7 +94,7 @@ public:
 private:
   /// Authentication state
   enum connect_state {
-        CS_INIT
+      CS_INIT
     , CS_WAIT_RESOLVE
     , CS_WAIT_EPMD_CONNECT
     , CS_WAIT_EPMD_WRITE_DONE
@@ -108,26 +108,32 @@ private:
     , CS_CONNECTED
   };
 
-  /// Socket for the connection.
-  ::eixx::transport::backend_t::tcp_stream m_stream;
-  ::eixx::transport::backend_t::tcp_resolver m_resolver;
-  tcp_endpoint_t             m_peer_endpoint;
+  using tcp_stream   = ::eixx::transport::backend_t::tcp_stream;
+  using tcp_resolver = ::eixx::transport::backend_t::tcp_resolver;
   // Endpoints from the last resolve. Copied out of the resolver results,
   // which do not outlive the handler, so the connect attempts can index them.
-  std::vector<tcp_endpoint_t> m_endpoints;
-  connect_state                   m_state;  // Async connection state
+  using tcp_ep_vec   = std::vector<tcp_endpoint_t>;
 
-  size_t       m_expect_size;
-  char         m_buf_epmd[EPMDBUF];
-  char*        m_epmd_wr;
+  /// Socket for the connection.
+  tcp_stream      m_stream;
+  tcp_resolver    m_resolver;
+  tcp_endpoint_t  m_peer_endpoint;
+  // Endpoints from the last resolve. Copied out of the resolver results,
+  // which do not outlive the handler, so the connect attempts can index them.
+  tcp_ep_vec      m_endpoints;
+  connect_state   m_state;  // Async connection state
 
-  char         m_buf_node[256];
-  const char*  m_node_rd;
-  char*        m_node_wr;
-  uint16_t     m_dist_version;
-  uint64_t     m_remote_flags;
-  uint32_t     m_remote_challenge;
-  uint32_t     m_our_challenge;
+  size_t          m_expect_size;
+  char            m_buf_epmd[EPMDBUF];
+  char*           m_epmd_wr;
+
+  char            m_buf_node[256];
+  const char*     m_node_rd;
+  char*           m_node_wr;
+  uint16_t        m_dist_version;
+  uint64_t        m_remote_flags;
+  uint32_t        m_remote_challenge;
+  uint32_t        m_our_challenge;
 
   /// @throws std::runtime_error
   void connect(uint32_t a_this_creation, atom a_this_node, atom a_remote_nodename, atom a_cookie);
@@ -139,9 +145,9 @@ private:
 
   /// Set the socket to non-blocking mode and issue on_connect() callback.
   ///
-  /// When implementing a server this method is to be called after 
+  /// When implementing a server this method is to be called after
   /// accepting a new connection.  When implementing a client, call
-  /// connect() method instead, which invokes start() automatically. 
+  /// connect() method instead, which invokes start() automatically.
   void start();
 
   std::string remote_alivename() const {

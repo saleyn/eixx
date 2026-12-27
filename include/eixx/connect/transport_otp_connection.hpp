@@ -130,7 +130,7 @@ inline constexpr uint64_t LOCAL_FLAGS = (
 // Base connection class.
 //----------------------------------------------------------------------------
 
-/// Represents a single connection to an Erlang node. The class abstracts 
+/// Represents a single connection to an Erlang node. The class abstracts
 /// underlying transport and is responsible for message delimination, parsing
 /// and communication between the Handler and transport layer.
 template <typename Handler, typename Alloc>
@@ -141,12 +141,14 @@ public:
   connection(const connection&) = delete;
   connection& operator=(const connection&) = delete;
 
+  using io_context = ::eixx::transport::io_context;
+  using byte_deque = std::deque<std::span<const std::byte>>;
 protected:
   static const size_t         s_header_size;
   static const char           s_header_magic;
   static const eterm<Alloc>   s_null_cookie;
 
-  ::eixx::transport::io_context&    m_io_context;
+  io_context&                 m_io_context;
   /// The handler used to process the incoming request.
   Handler*                    m_handler;
   connection_type             m_type;
@@ -166,18 +168,17 @@ protected:
   char*                       m_rd_ptr;
   char*                       m_rd_end;
 
-  std::deque<std::span<const std::byte>>
-                m_out_msg_queue[2]; /// Queues of outgoing data
-                          /// First queue is used for cacheing messages
-                          /// while the second queue is used for 
-                          /// writing them to socket.
+  byte_deque                  m_out_msg_queue[2]; /// Queues of outgoing data
+                                                  /// First queue is used for cacheing messages
+                                                  /// while the second queue is used for
+                                                  /// writing them to socket.
   size_t                      m_available_queue;  /// Index of the queue used for cacheing
   bool                        m_is_writing;
   bool                        m_connection_aborted;
   size_t                      m_read_need;        /// bytes the next read waits for
 
   /// Construct a connection
-  connection(connection_type a_ct, ::eixx::transport::io_context& a_svc, 
+  connection(connection_type a_ct, io_context& a_svc,
              Handler* a_h, const Alloc& a_alloc)
     : m_io_context(a_svc), m_handler(a_h), m_type(a_ct)
     , m_allocator(a_alloc)
@@ -196,18 +197,18 @@ protected:
     }
   }
 
-  char* allocate(size_t a_sz)    {
+  char* allocate(size_t a_sz) {
     char* p = m_allocator.allocate(a_sz+1);
     *p++ = s_header_magic;
     return p;
   }
 
   /// Swap available and writing queue indexes.
-  void   flip_queues()              { m_available_queue = writing_queue(); }
+  void   flip_queues()            { m_available_queue = writing_queue(); }
   /// Index of the queue used for writing to socket
-  size_t writing_queue()      const { return (m_available_queue+1) & 1; }
+  size_t writing_queue()    const { return (m_available_queue+1) & 1; }
   /// Index of the queue used for cacheing data to be writen to socket.
-  size_t available_queue()    const { return m_available_queue; }
+  size_t available_queue()  const { return m_available_queue; }
 
   char*  rd_ptr()                 { return m_rd_ptr; }
   size_t rd_length()              { return static_cast<uintptr_t>(m_rd_end - m_rd_ptr); }
@@ -297,7 +298,7 @@ protected:
     if (unlikely(verbose() >= VERBOSE_MESSAGE)) {
       m_handler->report_status(REPORT_INFO, "client -> agent: " + a_msg.to_string());
       if (unlikely(verbose() >= VERBOSE_WIRE))
-        m_handler->report_status(REPORT_INFO, "client -> agent: " + 
+        m_handler->report_status(REPORT_INFO, "client -> agent: " +
           to_binary_string(data, sz));
     }
 
@@ -306,7 +307,7 @@ protected:
     ::eixx::transport::post(m_io_context, [pthis, b]() { pthis->do_write(b); });
   }
 
-  /// Get connection type from string. If successful the string is 
+  /// Get connection type from string. If successful the string is
   /// modified to exclude the "...://" prefix.
   /// @param <s> is a connection address (e.g. "tcp://node@host").
   /// @return connection type derived from <tt>s</tt>.
@@ -314,7 +315,7 @@ protected:
   static connection_type parse_connection_type(std::string& s);
 
   /// Establish connection to \a a_remote_nodename. The call is non-blocking -
-  /// it will immediately returned, and Handler's on_connect() or 
+  /// it will immediately returned, and Handler's on_connect() or
   /// on_error() callback will be invoked on successful/failed connection
   /// status.
   /// @throws std::runtime_error
@@ -331,9 +332,9 @@ protected:
 
   /// Set the socket to non-blocking mode and issue on_connect() callback.
   ///
-  /// When implementing a server this method is to be called after 
+  /// When implementing a server this method is to be called after
   /// accepting a new connection.  When implementing a client, call
-  /// connect() method instead, which invokes start() automatically. 
+  /// connect() method instead, which invokes start() automatically.
   virtual void start() {
     if (m_connection_aborted)
       return;
@@ -379,7 +380,7 @@ public:
       m_handler->report_status(REPORT_INFO, "Calling ~connection::connection()");
   }
 
-  /// Close connection channel orderly by user. 
+  /// Close connection channel orderly by user.
   ///
   /// This method needs to be invoked by user when the socket needs
   /// to be disconnected orderly.  <tt>std::errc::connection_aborted</tt>
@@ -399,7 +400,7 @@ public:
       return;
 
     if (handler()->verbose() >= VERBOSE_TRACE)
-      m_handler->report_status(REPORT_INFO, 
+      m_handler->report_status(REPORT_INFO,
         std::string("Calling ~connection::connection()") + e.message());
 
     m_connection_aborted = true;

@@ -4,7 +4,7 @@
 /// \brief A class implementing OTP node functionality.
 ///        A node represents an object that can connect to other nodes
 ///        in the network.  Usually there is one node per executable program.
-///        A node can have many mailboxes (\see otp_mailbox) and many 
+///        A node can have many mailboxes (\see otp_mailbox) and many
 ///        connections (\see otp_connection) to other nodes.
 //----------------------------------------------------------------------------
 // Copyright (c) 2010 Serge Aleynikov <saleyn@gmail.com>
@@ -54,7 +54,7 @@ using marshal::ref;
 
 /**
  * \brief Manually managed node.
- * An OTP node class implements a node that can connect to other distributed 
+ * An OTP node class implements a node that can connect to other distributed
  * nodes.  Usually there is one instance of a node per application.  In order
  * for a node to connect to other nodes it must be provided with a cookie.
  * The default cookie is read from the "$HOME/.erlang.cookie" file.  A node
@@ -62,9 +62,9 @@ using marshal::ref;
  * the same cookie.
  *
  * A node is a container of basic_otp_mailboxes and basic_otp_connections.
- * Every mailbox has a unique epid assigned to it and can be used to 
+ * Every mailbox has a unique epid assigned to it and can be used to
  * deliver messages to its queue.  A connection is associated with a TCP
- * transport connection that allows sending and receiving distributed 
+ * transport connection that allows sending and receiving distributed
  * messages to its peer node.
  */
 template <typename Alloc, typename Mutex = detail::mutex, typename Transport>
@@ -92,7 +92,7 @@ class basic_otp_node: public basic_otp_node_local {
   std::atomic_uint                            m_refid1;
   #endif
 
-  ::eixx::transport::io_context&                    m_io_context;
+  ::eixx::transport::io_context&              m_io_context;
   basic_otp_mailbox_registry<Alloc, Mutex>    m_mailboxes;
   conn_hash_map                               m_connections;
   Alloc                                       m_allocator;
@@ -281,7 +281,7 @@ public:
 
   /**
    * Stop accepting connections from client processes.
-   * This method closes the socket listener and 
+   * This method closes the socket listener and
    * unregisters the port with local epmd daemon.
    */
   void stop_server();

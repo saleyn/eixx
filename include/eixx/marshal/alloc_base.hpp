@@ -73,8 +73,7 @@ namespace marshal {
 
   /// \brief Reference-counted blob of memory to store the object of type T.
   template<typename T, typename Alloc>
-  class blob
-               : public std::allocator_traits<Alloc>::template rebind_alloc<T>
+  class blob : public std::allocator_traits<Alloc>::template rebind_alloc<T>
   {
     using base_t       = typename std::allocator_traits<Alloc>::template rebind_alloc<T>;
     using blob_alloc_t = typename std::allocator_traits<Alloc>::template rebind_alloc<blob<T,Alloc>>;
@@ -125,14 +124,14 @@ namespace marshal {
     }
 
     /// Pointer to allocated array of items.
-    T*     data()       const   { return m_data; }
+    T*           data()       const   { return m_data; }
     /// Number of items that data() points to.
-    size_t size()       const   { return m_size; }
+    size_t       size()       const   { return m_size; }
 
     /// Increment internal reference count.
-    void   inc_rc()             { ++m_rc; }
+    void         inc_rc()             { ++m_rc; }
     /// Return internal reference count. Use for debugging only.
-    uint32_t    use_count()  const   { return m_rc; }
+    uint32_t     use_count()  const   { return m_rc; }
 
     const Alloc& get_allocator() const {
       return *reinterpret_cast<const Alloc*>(this);

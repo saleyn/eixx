@@ -100,14 +100,14 @@ public:
   // template<typename _R, typename _F> friend class std::_Function_handler;
 
 private:
-  ::eixx::transport::io_context&            m_io_context;
-  basic_otp_node<Alloc, Mutex>&       m_node;
-  epid<Alloc>                         m_self;
-  atom                                m_name;
-  std::set<epid<Alloc> >              m_links;
-  std::map<ref<Alloc>, epid<Alloc> >  m_monitors;
+  ::eixx::transport::io_context&    m_io_context;
+  basic_otp_node<Alloc, Mutex>&     m_node;
+  epid<Alloc>                       m_self;
+  atom                              m_name;
+  std::set<epid<Alloc>>             m_links;
+  std::map<ref<Alloc>, epid<Alloc>> m_monitors;
   std::shared_ptr<queue_type>       m_queue;
-  system_clock::time_point            m_time_freed;   // Cache time of this mbox
+  system_clock::time_point          m_time_freed;   // Cache time of this mbox
 
   /// Applies a link or monitor control message to this mailbox. Returns true
   /// if the message was consumed (and deleted). Other messages are returned
@@ -125,10 +125,10 @@ public:
   {}
 
   basic_otp_mailbox(
-      basic_otp_node<Alloc, Mutex>& a_node, const epid<Alloc>& a_self,
-      const atom& a_name = atom(), int a_queue_size = 255,
-      ::eixx::transport::io_context* a_svc = NULL, const Alloc& a_alloc = Alloc())
-    : m_io_context(a_svc ? *a_svc : a_node.io_context())
+    basic_otp_node<Alloc, Mutex>& a_node, const epid<Alloc>& a_self,
+    const atom& a_name = atom(), int a_queue_size = 255,
+    ::eixx::transport::io_context* a_svc = NULL, const Alloc& a_alloc = Alloc()
+  ) : m_io_context(a_svc ? *a_svc : a_node.io_context())
     , m_node(a_node), m_self(a_self)
     , m_name(a_name)
     , m_queue(new queue_type(m_io_context, a_queue_size, a_alloc))
@@ -149,7 +149,7 @@ public:
   const epid<Alloc>&              self()          const { return m_self;       }
   /// Registered name of this mailbox (if it was given a name).
   const atom&                     name()          const { return m_name;       }
-  ::eixx::transport::io_context&        io_context()    const { return m_io_context; }
+  ::eixx::transport::io_context&  io_context()    const { return m_io_context; }
   /// Queue of pending received messages.
   //queue_type&                     queue()               { return m_queue;      }
   /// Indicates if mailbox doesn't have any pending messages

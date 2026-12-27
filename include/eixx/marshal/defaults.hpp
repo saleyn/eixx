@@ -53,7 +53,7 @@ namespace eixx {
 
   // eterm types
   enum eterm_type {
-        UNDEFINED         = 0
+      UNDEFINED         = 0
     , LONG              = 1
     , DOUBLE            = 2
     , BOOL              = 3

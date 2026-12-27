@@ -1,7 +1,7 @@
 //----------------------------------------------------------------------------
 // verbose.hpp
 //----------------------------------------------------------------------------
-/// This file contains a set of debugging primitives used by the 
+/// This file contains a set of debugging primitives used by the
 /// performance monitoring library.
 //----------------------------------------------------------------------------
 // Copyright (c) 2010 Serge Aleynikov <saleyn@gmail.com>
@@ -14,7 +14,7 @@ namespace eixx {
 
 // otp_node.on_status reporting level
 enum report_level {
-      REPORT_INFO
+    REPORT_INFO
   , REPORT_WARNING
   , REPORT_ERROR
 };
@@ -23,7 +23,7 @@ namespace connect {
 
 // Verboseness level
 enum verbose_type {
-      VERBOSE_NONE
+    VERBOSE_NONE
   , VERBOSE_TEST
   , VERBOSE_DEBUG
   , VERBOSE_INFO

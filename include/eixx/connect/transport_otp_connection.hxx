@@ -53,12 +53,12 @@ template <class Handler, class Alloc>
 typename connection<Handler, Alloc>::pointer
 connection<Handler, Alloc>::create(
   ::eixx::transport::io_context& a_svc,
-  Handler*            a_h,
-  uint32_t            a_this_creation,
-  atom                a_this_node,
-  atom                a_node,
-  atom                a_cookie,
-  const Alloc&        a_alloc)
+  Handler*                       a_h,
+  uint32_t                       a_this_creation,
+  atom                           a_this_node,
+  atom                           a_node,
+  atom                           a_cookie,
+  const Alloc&                   a_alloc)
 {
   assert(a_this_node.to_string().find('@') != std::string::npos);
 
@@ -489,7 +489,7 @@ send(const transport_msg<Alloc>& a_msg)
   //    std::cout << "SEND " << sz << " bytes " << to_binary_string(data, sz) << std::endl;
 
   std::span<const std::byte> b(reinterpret_cast<const std::byte*>(data), sz);
-  ::eixx::transport::post(m_io_context, 
+  ::eixx::transport::post(m_io_context,
     std::bind(&connection<Handler, Alloc>::do_write, this->shared_from_this(), b));
 }
 
