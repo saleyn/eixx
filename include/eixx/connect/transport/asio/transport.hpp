@@ -44,22 +44,22 @@ public:
   using socket_type = typename Protocol::socket;
 
   explicit stream_adapter(::asio::io_context& a_svc)
-    : m_socket(a_svc)
+  : m_socket(a_svc)
   {}
 
   /// Wrap a socket that was already connected or accepted.
   explicit stream_adapter(socket_type&& a_socket)
-    : m_socket(std::move(a_socket))
+  : m_socket(std::move(a_socket))
   {}
 
   template <typename Handler>
   void async_connect(const endpoint& a_ep, Handler&& a_h)
   {
     m_socket.async_connect(a_ep,
-      [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
-      (const std::error_code& a_ec) mutable {
-        h(util::to_std_error(a_ec));
-      });
+                           [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
+                           (const std::error_code& a_ec) mutable {
+                             h(util::to_std_error(a_ec));
+                           });
   }
 
   /// Awaitable form. Failures are thrown as std::system_error.
@@ -86,20 +86,20 @@ public:
   void async_read_some(std::span<std::byte> a_buf, Handler&& a_h)
   {
     m_socket.async_read_some(::asio::buffer(a_buf.data(), a_buf.size()),
-      [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
-      (const std::error_code& a_ec, std::size_t a_n) mutable {
-        h(util::to_std_error(a_ec), a_n);
-      });
+                             [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
+                             (const std::error_code& a_ec, std::size_t a_n) mutable {
+                               h(util::to_std_error(a_ec), a_n);
+                             });
   }
 
   template <typename Handler>
   void async_write_some(std::span<const std::byte> a_buf, Handler&& a_h)
   {
     m_socket.async_write_some(::asio::buffer(a_buf.data(), a_buf.size()),
-      [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
-      (const std::error_code& a_ec, std::size_t a_n) mutable {
-        h(util::to_std_error(a_ec), a_n);
-      });
+                              [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
+                              (const std::error_code& a_ec, std::size_t a_n) mutable {
+                                h(util::to_std_error(a_ec), a_n);
+                              });
   }
 
   void close()
@@ -150,7 +150,7 @@ public:
   ::asio::awaitable<std::size_t> write_all_co(std::span<const std::byte> a_buf)
   {
     co_return co_await ::asio::async_write(m_socket,
-      ::asio::buffer(a_buf.data(), a_buf.size()), ::asio::use_awaitable);
+                                           ::asio::buffer(a_buf.data(), a_buf.size()), ::asio::use_awaitable);
   }
 
   /// Awaitable: writes every span in a_bufs, in order. The spans must stay
@@ -161,7 +161,7 @@ public:
     std::vector<::asio::const_buffer> l_bufs;
     l_bufs.reserve(a_bufs.size());
     for (const auto& l_b : a_bufs)
-      l_bufs.emplace_back(l_b.data(), l_b.size());
+    l_bufs.emplace_back(l_b.data(), l_b.size());
     co_return co_await ::asio::async_write(m_socket, l_bufs, ::asio::use_awaitable);
   }
 
@@ -171,8 +171,8 @@ public:
                                                   std::size_t a_min)
   {
     co_return co_await ::asio::async_read(m_socket,
-      ::asio::buffer(a_buf.data(), a_buf.size()),
-      ::asio::transfer_at_least(a_min), ::asio::use_awaitable);
+                                          ::asio::buffer(a_buf.data(), a_buf.size()),
+                                          ::asio::transfer_at_least(a_min), ::asio::use_awaitable);
   }
 
 private:
@@ -187,7 +187,7 @@ public:
   using endpoint = ::asio::ip::tcp::endpoint;
 
   explicit resolver_adapter(::asio::io_context& a_svc)
-    : m_resolver(a_svc)
+  : m_resolver(a_svc)
   {}
 
   template <typename Handler>
@@ -195,14 +195,14 @@ public:
                      Handler&& a_h)
   {
     m_resolver.async_resolve(a_host, a_svc,
-      [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
-      (const std::error_code& a_ec,
-       ::asio::ip::tcp::resolver::results_type a_res) mutable {
-        std::vector<endpoint> l_eps;
-        if (!a_ec)
-          l_eps.assign(a_res.begin(), a_res.end());
-        h(util::to_std_error(a_ec), std::move(l_eps));
-      });
+                             [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
+                             (const std::error_code& a_ec,
+                              ::asio::ip::tcp::resolver::results_type a_res) mutable {
+                               std::vector<endpoint> l_eps;
+                               if (!a_ec)
+                                 l_eps.assign(a_res.begin(), a_res.end());
+                               h(util::to_std_error(a_ec), std::move(l_eps));
+                             });
   }
 
   /// Awaitable form. Failures are thrown as std::system_error.
@@ -210,7 +210,7 @@ public:
   resolve_co(const std::string& a_host, const std::string& a_svc)
   {
     auto l_res = co_await m_resolver.async_resolve(a_host, a_svc,
-      ::asio::use_awaitable);
+                                                   ::asio::use_awaitable);
     co_return std::vector<endpoint>(l_res.begin(), l_res.end());
   }
 
@@ -227,18 +227,18 @@ public:
   using endpoint = ::asio::ip::tcp::endpoint;
 
   acceptor_adapter(::asio::io_context& a_svc, const endpoint& a_ep)
-    : m_acceptor(a_svc, a_ep)
-    , m_pending(a_svc)
+  : m_acceptor(a_svc, a_ep)
+  , m_pending(a_svc)
   {}
 
   template <typename Handler>
   void async_accept(Handler&& a_h)
   {
     m_acceptor.async_accept(m_pending,
-      [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
-      (const std::error_code& a_ec) mutable {
-        h(util::to_std_error(a_ec));
-      });
+                            [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
+                            (const std::error_code& a_ec) mutable {
+                              h(util::to_std_error(a_ec));
+                            });
   }
 
   /// Awaitable form of async_accept. Failures are thrown as std::system_error.
@@ -274,18 +274,18 @@ private:
 class uds_acceptor {
 public:
   uds_acceptor(::asio::io_context& a_svc, const std::string& a_path)
-    : m_acceptor(a_svc, prepare(a_path))
-    , m_pending(a_svc)
+  : m_acceptor(a_svc, prepare(a_path))
+  , m_pending(a_svc)
   {}
 
   template <typename Handler>
   void async_accept(Handler&& a_h)
   {
     m_acceptor.async_accept(m_pending,
-      [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
-      (const std::error_code& a_ec) mutable {
-        h(util::to_std_error(a_ec));
-      });
+                            [h = std::decay_t<Handler>(std::forward<Handler>(a_h))]
+                            (const std::error_code& a_ec) mutable {
+                              h(util::to_std_error(a_ec));
+                            });
   }
 
   /// Awaitable form of async_accept. Failures are thrown as std::system_error.
@@ -326,7 +326,7 @@ private:
 class timer_adapter {
 public:
   explicit timer_adapter(::asio::io_context& a_svc)
-    : m_timer(a_svc)
+  : m_timer(a_svc)
   {}
 
   void expires_after(std::chrono::milliseconds a_d)

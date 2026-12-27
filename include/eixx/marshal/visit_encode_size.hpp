@@ -35,14 +35,14 @@ namespace marshal {
 
 template <typename Alloc>
 struct visit_eterm_encode_size_calc
-    : public static_visitor<visit_eterm_encode_size_calc<Alloc>, size_t> {
+  : public static_visitor<visit_eterm_encode_size_calc<Alloc>, size_t> {
 
-    size_t operator()(bool   a) const { return 2 + (a ? 4 : 5); }
-    size_t operator()(double  ) const { return 9; }
-    size_t operator()(long   a) const { int n = 0; ei_encode_longlong(NULL, &n, a); return static_cast<size_t>(n); }
+  size_t operator()(bool   a) const { return 2 + (a ? 4 : 5); }
+  size_t operator()(double  ) const { return 9; }
+  size_t operator()(long   a) const { int n = 0; ei_encode_longlong(NULL, &n, a); return static_cast<size_t>(n); }
 
-    template <typename T>
-    size_t operator()(const T& a) const { return a.encode_size(); }
+  template <typename T>
+  size_t operator()(const T& a) const { return a.encode_size(); }
 };
 
 } // namespace eixx

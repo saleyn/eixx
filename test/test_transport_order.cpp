@@ -37,7 +37,7 @@ std::string short_hostname()
 {
   char buf[256] = {0};
   if (gethostname(buf, sizeof(buf) - 1) != 0)
-    return "localhost";
+  return "localhost";
   std::string h(buf);
   auto dot = h.find('.');
   return dot == std::string::npos ? h : h.substr(0, dot);
@@ -48,17 +48,17 @@ bool parse_order(const std::string& a_out, std::vector<long>& a_seq)
 {
   auto pos = a_out.find("ORDER [");
   if (pos == std::string::npos)
-    return false;
+  return false;
   pos += 7;
   auto end = a_out.find(']', pos);
   if (end == std::string::npos)
-    return false;
+  return false;
   std::string body = a_out.substr(pos, end - pos);
   size_t start = 0;
   while (start < body.size()) {
     auto comma = body.find(',', start);
     if (comma == std::string::npos)
-      comma = body.size();
+    comma = body.size();
     a_seq.push_back(std::atol(body.substr(start, comma - start).c_str()));
     start = comma + 1;
   }
@@ -98,14 +98,14 @@ TEST_CASE("test_tcp_ordering_to_erlang_peer")
   // The peer collects integers in arrival order until it gets 'done', then
   // prints them and halts. The timeout kills it if the test hangs.
   std::string eval =
-    "F = fun(G, Acc) -> receive done -> "
-    "io:format(\"ORDER ~w~n\", [lists:reverse(Acc)]), halt(); "
-    "N when is_integer(N) -> G(G, [N|Acc]) end end, "
-    "register(" + std::string(s_recv_name) + ", spawn(fun() -> F(F, []) end)), "
-    "io:format(\"READY~n\")."; 
+  "F = fun(G, Acc) -> receive done -> "
+  "io:format(\"ORDER ~w~n\", [lists:reverse(Acc)]), halt(); "
+  "N when is_integer(N) -> G(G, [N|Acc]) end end, "
+  "register(" + std::string(s_recv_name) + ", spawn(fun() -> F(F, []) end)), "
+  "io:format(\"READY~n\")."; 
   std::string cmd =
-    "timeout 60 erl -sname " + std::string(s_peer_name) +
-    " -noshell -setcookie " + s_cookie + " -eval '" + eval + "'";
+  "timeout 60 erl -sname " + std::string(s_peer_name) +
+  " -noshell -setcookie " + s_cookie + " -eval '" + eval + "'";
 
   FILE* peer = popen(cmd.c_str(), "r");
   REQUIRE(peer != NULL);
@@ -115,7 +115,7 @@ TEST_CASE("test_tcp_ordering_to_erlang_peer")
   bool ready = false;
   char ready_line[256];
   while (!ready && fgets(ready_line, sizeof(ready_line), peer))
-    ready = strstr(ready_line, "READY") != NULL;
+  ready = strstr(ready_line, "READY") != NULL;
   do { INFO("Erlang peer " << peer_node << " did not become ready"); REQUIRE(ready); } while (false);
 
   ::eixx::transport::io_context io;
@@ -135,14 +135,14 @@ TEST_CASE("test_tcp_ordering_to_erlang_peer")
       }
       connected = true;
       for (int i = 1; i <= s_message_count; ++i)
-        sender->send(atom(peer_node), atom(s_recv_name), eterm(i));
+      sender->send(atom(peer_node), atom(s_recv_name), eterm(i));
       sender->send(atom(peer_node), atom(s_recv_name), eterm(atom("done")));
       // Stop after the writes have had time to finish. Re-arming the timer
       // cancels the fallback wait below, which then does nothing.
       stop_timer.expires_after(std::chrono::seconds(5));
       stop_timer.async_wait([&node](const std::error_code& a_ec) {
         if (!a_ec)
-          node.stop();
+        node.stop();
       });
     },
     atom(peer_node), atom(s_cookie), 0);
@@ -151,7 +151,7 @@ TEST_CASE("test_tcp_ordering_to_erlang_peer")
   stop_timer.expires_after(std::chrono::seconds(30));
   stop_timer.async_wait([&node](const std::error_code& a_ec) {
     if (!a_ec)
-      node.stop();
+    node.stop();
   });
 
   node.run();
@@ -162,14 +162,14 @@ TEST_CASE("test_tcp_ordering_to_erlang_peer")
   std::string output;
   char line[1024];
   while (fgets(line, sizeof(line), peer))
-    output += line;
+  output += line;
   pclose(peer);
 
   std::vector<long> seq;
   do { INFO("no ORDER line from peer; output was: " << output); REQUIRE(parse_order(output, seq)); } while (false);
   REQUIRE((static_cast<size_t>(s_message_count)) == (seq.size()));
   for (int i = 0; i < s_message_count; ++i)
-    REQUIRE((static_cast<long>(i + 1)) == (seq[i]));
+  REQUIRE((static_cast<long>(i + 1)) == (seq[i]));
 }
 
 // A peer with a different cookie must reject the handshake. The connection
@@ -183,8 +183,8 @@ TEST_CASE("test_tcp_wrong_cookie_is_rejected")
   // enough for the handshake to run. halt() ends it after that.
   std::string eval = "io:format(\"READY~n\"), timer:sleep(5000), halt().";
   std::string cmd =
-    "timeout 60 erl -sname " + std::string(s_peer_name) +
-    " -noshell -setcookie " + s_cookie + " -eval '" + eval + "'";
+  "timeout 60 erl -sname " + std::string(s_peer_name) +
+  " -noshell -setcookie " + s_cookie + " -eval '" + eval + "'";
 
   FILE* peer = popen(cmd.c_str(), "r");
   REQUIRE(peer != NULL);
@@ -192,7 +192,7 @@ TEST_CASE("test_tcp_wrong_cookie_is_rejected")
   bool ready = false;
   char ready_line[256];
   while (!ready && fgets(ready_line, sizeof(ready_line), peer))
-    ready = strstr(ready_line, "READY") != NULL;
+  ready = strstr(ready_line, "READY") != NULL;
   do { INFO("Erlang peer " << peer_node << " did not become ready"); REQUIRE(ready); } while (false);
 
   ::eixx::transport::io_context io;
@@ -217,7 +217,7 @@ TEST_CASE("test_tcp_wrong_cookie_is_rejected")
   stop_timer.expires_after(std::chrono::seconds(30));
   stop_timer.async_wait([&node](const std::error_code& a_ec) {
     if (!a_ec)
-      node.stop();
+    node.stop();
   });
 
   node.run();
@@ -243,15 +243,15 @@ TEST_CASE("test_tcp_peer_replies_to_local_mailbox")
   // On ping, the peer sends integers 1..5 to {reply_box, eixx_back@host},
   // waits for them to leave the node, and halts.
   std::string eval =
-    "F = fun(G) -> receive ping -> io:format(\"PING~n\"), "
-    "[{" + reply_to + ", '" + back_node + "'} ! I || I <- lists:seq(1, " +
-    std::to_string(reply_count) + ")], io:format(\"SENT~n\"), "
-    "timer:sleep(1000), halt() end end, "
-    "register(" + srv_name + ", spawn(fun() -> F(F) end)), "
-    "io:format(\"READY~n\").";
+  "F = fun(G) -> receive ping -> io:format(\"PING~n\"), "
+  "[{" + reply_to + ", '" + back_node + "'} ! I || I <- lists:seq(1, " +
+  std::to_string(reply_count) + ")], io:format(\"SENT~n\"), "
+  "timer:sleep(1000), halt() end end, "
+  "register(" + srv_name + ", spawn(fun() -> F(F) end)), "
+  "io:format(\"READY~n\").";
   std::string cmd =
-    "timeout 60 erl -sname " + std::string(s_peer_name) +
-    " -noshell -setcookie " + s_cookie + " -eval '" + eval + "'";
+  "timeout 60 erl -sname " + std::string(s_peer_name) +
+  " -noshell -setcookie " + s_cookie + " -eval '" + eval + "'";
 
   FILE* peer = popen(cmd.c_str(), "r");
   REQUIRE(peer != NULL);
@@ -259,7 +259,7 @@ TEST_CASE("test_tcp_peer_replies_to_local_mailbox")
   bool ready = false;
   char ready_line[256];
   while (!ready && fgets(ready_line, sizeof(ready_line), peer))
-    ready = strstr(ready_line, "READY") != NULL;
+  ready = strstr(ready_line, "READY") != NULL;
   do { INFO("Erlang peer " << peer_node << " did not become ready"); REQUIRE(ready); } while (false);
 
   ::eixx::transport::io_context io;
@@ -293,7 +293,7 @@ TEST_CASE("test_tcp_peer_replies_to_local_mailbox")
       return false;
     }
     return true;
-  };
+            };
 
   node.connect(
     [&]([[maybe_unused]] otp_connection* a_con, const std::string& a_error) {
@@ -312,7 +312,7 @@ TEST_CASE("test_tcp_peer_replies_to_local_mailbox")
   stop_timer.expires_after(std::chrono::seconds(30));
   stop_timer.async_wait([&node](const std::error_code& a_ec) {
     if (!a_ec)
-      node.stop();
+    node.stop();
   });
 
   node.run();
@@ -320,7 +320,7 @@ TEST_CASE("test_tcp_peer_replies_to_local_mailbox")
   std::string peer_output;
   char peer_line[1024];
   while (fgets(peer_line, sizeof(peer_line), peer))
-    peer_output += peer_line;
+  peer_output += peer_line;
   pclose(peer);
 
   INFO("peer output: " << peer_output);
@@ -330,7 +330,7 @@ TEST_CASE("test_tcp_peer_replies_to_local_mailbox")
   do { INFO("timed out after " << received.size() << " replies"); REQUIRE(!timed_out); } while (false);
   REQUIRE(received.size() == static_cast<std::size_t>(reply_count));
   for (int i = 0; i < reply_count; ++i)
-    REQUIRE(received[i] == i + 1);
+  REQUIRE(received[i] == i + 1);
 }
 
 #if EIXX_HAS_UDS
@@ -345,7 +345,7 @@ TEST_CASE("test_uds_ordering_echo")
   const int count = 200;
 
   fs::path l_dir = fs::temp_directory_path() /
-    ("eixx_uds_" + std::to_string(::getpid()));
+  ("eixx_uds_" + std::to_string(::getpid()));
   fs::create_directories(l_dir);
   const std::string l_sock = (l_dir / "peer").string();
   std::error_code l_fec;
@@ -368,17 +368,17 @@ TEST_CASE("test_uds_ordering_echo")
 
   auto on_msg = [&]([[maybe_unused]] otp_mailbox& a_mbox,
                     eixx::transport_msg*& a_msg) -> bool {
-    if (!a_msg) {
-      timed_out = true;
-      node.stop();
-      return false;
-    }
-    received.push_back(a_msg->msg().to_long());
-    if (static_cast<int>(received.size()) == count) {
-      node.stop();
-      return false;
-    }
-    return true;
+            if (!a_msg) {
+              timed_out = true;
+              node.stop();
+              return false;
+            }
+            received.push_back(a_msg->msg().to_long());
+            if (static_cast<int>(received.size()) == count) {
+              node.stop();
+              return false;
+            }
+            return true;
   };
 
   node.connect(
@@ -394,7 +394,7 @@ TEST_CASE("test_uds_ordering_echo")
       ::eixx::transport::post(io, [&box, &l_peer, &on_msg]() {
         box->async_receive(on_msg, std::chrono::seconds(20), count);
         for (int i = 1; i <= count; ++i)
-          box->send(atom(l_peer), atom("uds_echo"), eterm(i));
+        box->send(atom(l_peer), atom("uds_echo"), eterm(i));
       });
     },
     atom(l_peer), atom(s_cookie), 0);
@@ -402,7 +402,7 @@ TEST_CASE("test_uds_ordering_echo")
   stop_timer.expires_after(std::chrono::seconds(30));
   stop_timer.async_wait([&node](const std::error_code& a_ec) {
     if (!a_ec)
-      node.stop();
+    node.stop();
   });
 
   node.run();
@@ -414,6 +414,6 @@ TEST_CASE("test_uds_ordering_echo")
   do { INFO("timed out after " << received.size() << " messages"); REQUIRE(!timed_out); } while (false);
   REQUIRE(received.size() == static_cast<std::size_t>(count));
   for (int i = 0; i < count; ++i)
-    REQUIRE(received[i] == i + 1);
+  REQUIRE(received[i] == i + 1);
 }
 #endif // EIXX_HAS_UDS

@@ -33,11 +33,11 @@ namespace marshal {
 
 /// Static configuration
 class config {
-    static bool s_display_creation;
+  static bool s_display_creation;
 public:
-    /// When true - include 'Creation' in printing to string/stream
-    static bool display_creation()       { return s_display_creation; }
-    static void display_creation(bool v) { s_display_creation = v;    }
+  /// When true - include 'Creation' in printing to string/stream
+  static bool display_creation()       { return s_display_creation; }
+  static void display_creation(bool v) { s_display_creation = v;    }
 };
 
 } // namespace marshal

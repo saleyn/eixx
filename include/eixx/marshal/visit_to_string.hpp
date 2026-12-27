@@ -37,26 +37,26 @@ namespace marshal {
 
 template <typename Alloc>
 class visit_eterm_stringify
-    : public static_visitor<visit_eterm_stringify<Alloc>, void> {
-    std::ostream& out;  // FIXME:
-    const varbind<Alloc>* vars;
+  : public static_visitor<visit_eterm_stringify<Alloc>, void> {
+  std::ostream& out;  // FIXME:
+  const varbind<Alloc>* vars;
 public: 
-    visit_eterm_stringify(std::ostream& a, const varbind<Alloc>* binding=NULL)
-        : out(a), vars(binding)
-    {}
+  visit_eterm_stringify(std::ostream& a, const varbind<Alloc>* binding=NULL)
+    : out(a), vars(binding)
+  {}
 
-    template <typename T>
-    void operator() (const T& a) const { a.dump(out, vars); }
-    void operator() (bool     a) const { out << (a ? "true" : "false"); }
-    void operator() (long     a) const { out << a; }
-    void operator() (double   a) const {
-        char buf[128];
-        snprintf(buf, sizeof(buf)-1, "%f", a);
-        // Remove trailing zeros.
-        for (char* p = buf+strlen(buf); p > buf && *(p-1) != '.'; p--)
-            if (*p == '0') *p = '\0';
-        out << buf;
-    }
+  template <typename T>
+  void operator() (const T& a) const { a.dump(out, vars); }
+  void operator() (bool     a) const { out << (a ? "true" : "false"); }
+  void operator() (long     a) const { out << a; }
+  void operator() (double   a) const {
+    char buf[128];
+    snprintf(buf, sizeof(buf)-1, "%f", a);
+    // Remove trailing zeros.
+    for (char* p = buf+strlen(buf); p > buf && *(p-1) != '.'; p--)
+      if (*p == '0') *p = '\0';
+    out << buf;
+  }
 };
 
 } // namespace marshal

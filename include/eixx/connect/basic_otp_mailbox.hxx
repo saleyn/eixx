@@ -38,12 +38,12 @@ namespace connect {
 template <typename Alloc, typename Mutex>
 void basic_otp_mailbox<Alloc, Mutex>::
 close(const eterm<Alloc>& a_reason, bool a_reg_remove) {
-    m_time_freed = std::chrono::system_clock::now();
-    m_queue->reset();
-    if (a_reg_remove)
-        m_node.close_mailbox(this);
-    break_links(a_reason);
-    m_name = atom();
+  m_time_freed = std::chrono::system_clock::now();
+  m_queue->reset();
+  if (a_reg_remove)
+    m_node.close_mailbox(this);
+  break_links(a_reason);
+  m_name = atom();
 }
 
 template <typename Alloc, typename Mutex>
@@ -57,26 +57,26 @@ async_receive(const OnReceive& h, std::chrono::milliseconds a_timeout,
   // a message arrives.
   using handler_t = std::decay_t<OnReceive>;
   handler_t l_handler(h);
-    return m_queue->async_dequeue(
-        [this, l_handler](transport_msg<Alloc>*& a_msg, const std::error_code& ec) {
-            if (this->m_time_freed.time_since_epoch().count() != 0)
-                return false;
-            bool res;
-            if (ec) {
-                transport_msg<Alloc>* p(nullptr);
-                res = l_handler(*this, p);
-            } else {
-                res = l_handler(*this, a_msg);
-                if (a_msg) {
-                    delete a_msg;
-                    a_msg = nullptr;
-                }
-            }
+  return m_queue->async_dequeue(
+    [this, l_handler](transport_msg<Alloc>*& a_msg, const std::error_code& ec) {
+      if (this->m_time_freed.time_since_epoch().count() != 0)
+        return false;
+      bool res;
+      if (ec) {
+        transport_msg<Alloc>* p(nullptr);
+        res = l_handler(*this, p);
+      } else {
+        res = l_handler(*this, a_msg);
+        if (a_msg) {
+          delete a_msg;
+          a_msg = nullptr;
+        }
+      }
 
-            return res;
-        },
-        a_timeout,
-        a_repeat_count);
+      return res;
+    },
+    a_timeout,
+    a_repeat_count);
 }
 
 template <typename Alloc, typename Mutex>
@@ -92,40 +92,40 @@ async_match(const marshal::eterm_pattern_matcher<Alloc>& a_matcher,
   using timeout_t = std::decay_t<OnTimeout>;
   timeout_t l_on_timeout(a_on_timeout);
   marshal::eterm_pattern_matcher<Alloc> l_matcher(a_matcher);
-    auto f =
-        [this, l_matcher, l_on_timeout]
-        (transport_msg<Alloc>*& a_msg, const std::error_code& ec) {
-            if (this->m_time_freed.time_since_epoch().count() != 0)
-                return false;
-            if (ec) {
-                l_on_timeout(*this);
-                return false;
-            }
-            varbind<Alloc> binding;
-            if (a_msg) {
-                l_matcher.match(a_msg->msg(), &binding);
-                delete a_msg;
-                a_msg = nullptr;
-            }
-            return true;
-        };
+  auto f =
+    [this, l_matcher, l_on_timeout]
+    (transport_msg<Alloc>*& a_msg, const std::error_code& ec) {
+      if (this->m_time_freed.time_since_epoch().count() != 0)
+        return false;
+      if (ec) {
+        l_on_timeout(*this);
+        return false;
+      }
+      varbind<Alloc> binding;
+      if (a_msg) {
+        l_matcher.match(a_msg->msg(), &binding);
+        delete a_msg;
+        a_msg = nullptr;
+      }
+      return true;
+    };
 
-    return m_queue->async_dequeue(f, a_timeout, a_repeat_count);
+  return m_queue->async_dequeue(f, a_timeout, a_repeat_count);
 }
 
 template <typename Alloc, typename Mutex>
 void basic_otp_mailbox<Alloc, Mutex>::
 break_links(const eterm<Alloc>& a_reason)
 {
-    for (typename std::set<epid<Alloc> >::const_iterator
-            it=m_links.begin(), end = m_links.end(); it != end; ++it)
-        try { m_node.send_exit(self(), *it, a_reason); } catch(...) {}
-    for (typename std::map<ref<Alloc>, epid<Alloc> >::const_iterator
-            it = m_monitors.begin(), end = m_monitors.end(); it != end; ++it)
-        try { m_node.send_monitor_exit(self(), it->second, it->first, a_reason); }
-        catch(...) {}
-    if (!m_links.empty())    m_links.clear();
-    if (!m_monitors.empty()) m_monitors.clear();
+  for (typename std::set<epid<Alloc> >::const_iterator
+      it=m_links.begin(), end = m_links.end(); it != end; ++it)
+    try { m_node.send_exit(self(), *it, a_reason); } catch(...) {}
+  for (typename std::map<ref<Alloc>, epid<Alloc> >::const_iterator
+      it = m_monitors.begin(), end = m_monitors.end(); it != end; ++it)
+    try { m_node.send_monitor_exit(self(), it->second, it->first, a_reason); }
+    catch(...) {}
+  if (!m_links.empty())    m_links.clear();
+  if (!m_monitors.empty()) m_monitors.clear();
 }
 
 /*
@@ -155,40 +155,40 @@ take_link_message(transport_msg<Alloc>* a_msg)
   try {
     switch (a_msg->type()) {
       case transport_msg<Alloc>::LINK:
-        assert(a_msg->recipient_pid() == self());
-        m_links.insert(a_msg->sender_pid());
-        break;
+      assert(a_msg->recipient_pid() == self());
+      m_links.insert(a_msg->sender_pid());
+      break;
 
       case transport_msg<Alloc>::UNLINK:
-        assert(a_msg->recipient_pid() == self());
-        m_links.erase(a_msg->sender_pid());
-        break;
+      assert(a_msg->recipient_pid() == self());
+      m_links.erase(a_msg->sender_pid());
+      break;
 
       case transport_msg<Alloc>::MONITOR_P:
-        assert((a_msg->recipient().type() == PID && a_msg->recipient_pid() == self())
-                   || a_msg->recipient().to_atom() == m_name);
-        m_monitors.insert(
-            std::pair<ref<Alloc>, epid<Alloc> >(a_msg->get_ref(), a_msg->sender_pid()));
-        break;
+      assert((a_msg->recipient().type() == PID && a_msg->recipient_pid() == self())
+             || a_msg->recipient().to_atom() == m_name);
+      m_monitors.insert(
+        std::pair<ref<Alloc>, epid<Alloc> >(a_msg->get_ref(), a_msg->sender_pid()));
+      break;
 
       case transport_msg<Alloc>::DEMONITOR_P:
-        m_monitors.erase(a_msg->get_ref());
-        break;
+      m_monitors.erase(a_msg->get_ref());
+      break;
 
       case transport_msg<Alloc>::MONITOR_P_EXIT:
-        m_monitors.erase(a_msg->get_ref());
-        return false;
+      m_monitors.erase(a_msg->get_ref());
+      return false;
 
       case transport_msg<Alloc>::EXIT:
       case transport_msg<Alloc>::EXIT_TT:
       case transport_msg<Alloc>::EXIT2:
       case transport_msg<Alloc>::EXIT2_TT:
-        assert(a_msg->recipient_pid() == self());
-        m_links.erase(a_msg->sender_pid());
-        return false;
+      assert(a_msg->recipient_pid() == self());
+      m_links.erase(a_msg->sender_pid());
+      return false;
 
       default:
-        return false;
+      return false;
     }
   } catch (std::exception&) {
     a_msg->set_error_flag();
@@ -201,9 +201,9 @@ take_link_message(transport_msg<Alloc>* a_msg)
 template <typename Alloc, typename Mutex>
 std::ostream& basic_otp_mailbox<Alloc, Mutex>::
 dump(std::ostream& out) const {
-    out << "#Mbox{pid=" << self();
-    if (m_name != atom()) out << ", name=" << m_name;
-    return out << '}';
+  out << "#Mbox{pid=" << self();
+  if (m_name != atom()) out << ", name=" << m_name;
+  return out << '}';
 }
 
 } // namespace connect

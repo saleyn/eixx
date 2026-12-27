@@ -44,133 +44,133 @@ int b, n, i;
 
 TEST_CASE("test_async_queue")
 {
-    ::eixx::transport::io_context io;
+  ::eixx::transport::io_context io;
 
-    std::shared_ptr<async_queue<int>> q(new async_queue<int>(io));
+  std::shared_ptr<async_queue<int>> q(new async_queue<int>(io));
 
-    bool res = q->async_dequeue(
-        [](int& /*a*/, const std::error_code& /*ec*/) {
-            throw std::exception(); // This handler is never called
-            return false;
-        },
-        std::chrono::milliseconds(0));
+  bool res = q->async_dequeue(
+    [](int& /*a*/, const std::error_code& /*ec*/) {
+      throw std::exception(); // This handler is never called
+      return false;
+    },
+    std::chrono::milliseconds(0));
 
-    REQUIRE(res); // Returns true because there was no async dispatch
+  REQUIRE(res); // Returns true because there was no async dispatch
 
-    for (i = 10; i < 13; i++)
-        REQUIRE(q->enqueue(i));
+  for (i = 10; i < 13; i++)
+    REQUIRE(q->enqueue(i));
 
-    for (int j = 10; j < 13; j++) {
-        REQUIRE(q->async_dequeue(
-            [j](int& a, const std::error_code& /*ec*/) {
-                REQUIRE((j) == (a));
-                return true;
-            },
-            std::chrono::milliseconds(0)));
-    }
+  for (int j = 10; j < 13; j++) {
+    REQUIRE(q->async_dequeue(
+      [j](int& a, const std::error_code& /*ec*/) {
+        REQUIRE((j) == (a));
+        return true;
+      },
+      std::chrono::milliseconds(0)));
+  }
 
-    b = 15;
-    bool r = q->async_dequeue(
-        [](int& a, const std::error_code& /*ec*/) {
-            REQUIRE((b++) == (a));
-            n++;
-            return true;
-        }, 3);
-    REQUIRE(!r);
+  b = 15;
+  bool r = q->async_dequeue(
+    [](int& a, const std::error_code& /*ec*/) {
+      REQUIRE((b++) == (a));
+      n++;
+      return true;
+    }, 3);
+  REQUIRE(!r);
 
-    i = 15;
+  i = 15;
 
-    REQUIRE(q->enqueue(i++));
-    REQUIRE(q->enqueue(i++));
-    REQUIRE(q->enqueue(i++));
+  REQUIRE(q->enqueue(i++));
+  REQUIRE(q->enqueue(i++));
+  REQUIRE(q->enqueue(i++));
 
-    io.run();
+  io.run();
 
-    REQUIRE((3) == (n));
-    REQUIRE((18) == (i));
-    REQUIRE((18) == (b));
+  REQUIRE((3) == (n));
+  REQUIRE((18) == (i));
+  REQUIRE((18) == (b));
 }
 
 namespace {
-    const int iterations = getenv("ITERATIONS") ? atoi(getenv("ITERATIONS")) : 1000000;
+  const int iterations = getenv("ITERATIONS") ? atoi(getenv("ITERATIONS")) : 1000000;
 
-    std::atomic_int producer_count(0);
-    std::atomic_int consumer_count(0);
+  std::atomic_int producer_count(0);
+  std::atomic_int consumer_count(0);
 
-    const int producer_thread_count = 4;
-    std::atomic_int done_producer_count(0);
+  const int producer_thread_count = 4;
+  std::atomic_int done_producer_count(0);
 
-    std::atomic<bool> done (false);
+  std::atomic<bool> done (false);
 }
 
 void producer(async_queue<int>& q, int id)
 {
-    for (int idx = 0; idx != iterations; ++idx) {
-        int value = ++producer_count;
-        while (!q.enqueue(value));
-    }
+  for (int idx = 0; idx != iterations; ++idx) {
+    int value = ++producer_count;
+    while (!q.enqueue(value));
+  }
 
-    if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG)
-        std::cout << "Producer thread " << id << " done" << std::endl;
+  if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG)
+    std::cout << "Producer thread " << id << " done" << std::endl;
 
-    done = ++done_producer_count == producer_thread_count;
+  done = ++done_producer_count == producer_thread_count;
 }
 
 TEST_CASE("test_async_queue_concurrent")
 {
-    ::eixx::transport::io_context io;
+  ::eixx::transport::io_context io;
 
-    std::shared_ptr<async_queue<int>> q(new async_queue<int>(io, 128));
+  std::shared_ptr<async_queue<int>> q(new async_queue<int>(io, 128));
 
-    std::vector<std::thread> producer_threads;
+  std::vector<std::thread> producer_threads;
 
-    for (int idx = 0; idx < producer_thread_count; ++idx)
-        producer_threads.emplace_back(
-            [&q, idx] () { producer(*q, idx+1); }
-        );
+  for (int idx = 0; idx < producer_thread_count; ++idx)
+    producer_threads.emplace_back(
+      [&q, idx] () { producer(*q, idx+1); }
+    );
 
-    while(q->async_dequeue(
-        [] (int& /*v*/, const std::error_code& ec) {
-            if (!ec)
-                ++consumer_count;
-            return !(done && consumer_count >= producer_count);
-        },
-        std::chrono::milliseconds(1000),
-        -1));
+  while(q->async_dequeue(
+    [] (int& /*v*/, const std::error_code& ec) {
+      if (!ec)
+        ++consumer_count;
+      return !(done && consumer_count >= producer_count);
+    },
+    std::chrono::milliseconds(1000),
+    -1));
 
-    io.run();
-    io.restart();
+  io.run();
+  io.restart();
 
-    for (auto& t : producer_threads)
-        t.join();
+  for (auto& t : producer_threads)
+    t.join();
 
-    if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG) {
-        std::cout << "Produced " << producer_count << " objects." << std::endl;
-        std::cout << "Consumed " << consumer_count << " objects." << std::endl;
-    }
+  if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG) {
+    std::cout << "Produced " << producer_count << " objects." << std::endl;
+    std::cout << "Consumed " << consumer_count << " objects." << std::endl;
+  }
 
-    bool abort = false;
+  bool abort = false;
 
-    auto r = q->async_dequeue(
-        [&abort] (int& /*v*/, const std::error_code& /*ec*/) { return !abort; },
-        std::chrono::milliseconds(8000),
-        -1);
+  auto r = q->async_dequeue(
+    [&abort] (int& /*v*/, const std::error_code& /*ec*/) { return !abort; },
+    std::chrono::milliseconds(8000),
+    -1);
 
-    REQUIRE(!r);
+  REQUIRE(!r);
 
-    ::eixx::transport::timer_t t(io);
-    t.expires_after(std::chrono::milliseconds(1));
-    t.async_wait([&q, &abort](const std::error_code& /*e*/) {
-        q->cancel();
-        abort = true;
-        if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG)
-            std::cout << "Canceled timer" << std::endl;
-    });
-
-    io.run();
-
+  ::eixx::transport::timer_t t(io);
+  t.expires_after(std::chrono::milliseconds(1));
+  t.async_wait([&q, &abort](const std::error_code& /*e*/) {
+    q->cancel();
+    abort = true;
     if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG)
-        std::cout << "Done!" << std::endl;
+      std::cout << "Canceled timer" << std::endl;
+  });
+
+  io.run();
+
+  if (eixx::verboseness::level() >= eixx::connect::VERBOSE_DEBUG)
+    std::cout << "Done!" << std::endl;
 }
 
 
@@ -178,50 +178,50 @@ TEST_CASE("test_async_queue_concurrent")
 // element must still come out, in order, once the consumer resumes.
 TEST_CASE("test_async_queue_stalled_consumer")
 {
-    ::eixx::transport::io_context io;
+  ::eixx::transport::io_context io;
 
-    async_queue<int> q(io, 16);
+  async_queue<int> q(io, 16);
 
-    const int count = 500000;
-    for (int i = 0; i < count; ++i)
-        REQUIRE(q.enqueue(i));
+  const int count = 500000;
+  for (int i = 0; i < count; ++i)
+    REQUIRE(q.enqueue(i));
 
-    int v = -1;
-    for (int i = 0; i < count; ++i) {
-        REQUIRE(q.dequeue(v));
-        REQUIRE((v) == (i));
-    }
+  int v = -1;
+  for (int i = 0; i < count; ++i) {
+    REQUIRE(q.dequeue(v));
+    REQUIRE((v) == (i));
+  }
 
-    CHECK(!q.dequeue(v));
+  CHECK(!q.dequeue(v));
 }
 
 // Items moved into the pending batch must come out in order, whichever call
 // takes them: dequeue(), the async handler, or the next dequeue().
 TEST_CASE("test_async_queue_pending_batch_keeps_order")
 {
-    ::eixx::transport::io_context io;
+  ::eixx::transport::io_context io;
 
-    async_queue<int> q(io, 16);
-    for (int i = 0; i < 40; ++i)
-        REQUIRE(q.enqueue(i));
+  async_queue<int> q(io, 16);
+  for (int i = 0; i < 40; ++i)
+    REQUIRE(q.enqueue(i));
 
-    int v = -1;
+  int v = -1;
+  REQUIRE(q.dequeue(v));
+  CHECK(v == 0);
+
+  // The batch refilled with 1..15 is pending. The handler takes 1.
+  bool handled = false;
+  q.async_dequeue([&handled](int& a, const std::error_code& ec) {
+    handled = true;
+    CHECK(!ec);
+    CHECK(a == 1);
+    return false;
+  }, std::chrono::milliseconds(-1));
+  CHECK(handled);
+
+  for (int i = 2; i < 40; ++i) {
     REQUIRE(q.dequeue(v));
-    CHECK(v == 0);
-
-    // The batch refilled with 1..15 is pending. The handler takes 1.
-    bool handled = false;
-    q.async_dequeue([&handled](int& a, const std::error_code& ec) {
-        handled = true;
-        CHECK(!ec);
-        CHECK(a == 1);
-        return false;
-    }, std::chrono::milliseconds(-1));
-    CHECK(handled);
-
-    for (int i = 2; i < 40; ++i) {
-        REQUIRE(q.dequeue(v));
-        REQUIRE(v == i);
-    }
-    CHECK(!q.dequeue(v));
+    REQUIRE(v == i);
+  }
+  CHECK(!q.dequeue(v));
 }

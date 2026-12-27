@@ -93,7 +93,7 @@ concept resolver =
   requires(R& r, const std::string& a_host, const std::string& a_svc) {
     typename R::endpoint;
     r.async_resolve(a_host, a_svc,
-      [](std::error_code, std::vector<typename R::endpoint>) {});
+                    [](std::error_code, std::vector<typename R::endpoint>) {});
   };
 
 //----------------------------------------------------------------------------

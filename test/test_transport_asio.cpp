@@ -38,7 +38,7 @@ TEST_CASE("test_asio_tcp_loopback")
 {
   ::asio::io_context io;
   ta::acceptor_adapter acc(io,
-    ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
+                           ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
   auto port = acc.local_endpoint().port();
   REQUIRE(port != 0);
 
@@ -57,7 +57,7 @@ TEST_CASE("test_asio_tcp_loopback")
     accept_ec = a_ec;
     accepted = true;
     if (a_ec)
-      return;
+    return;
     server_holder = std::make_unique<ta::backend::tcp_stream>(acc.take_accepted());
     server = server_holder.get();
     server->async_read_some(rbuf, [&](std::error_code a_rec, std::size_t a_n) {
@@ -73,7 +73,7 @@ TEST_CASE("test_asio_tcp_loopback")
       connect_ec = a_ec;
       connected = true;
       if (a_ec)
-        return;
+      return;
       std::span<const std::byte> out(
         reinterpret_cast<const std::byte*>(payload.data()), payload.size());
       client.async_write_some(out, [&](std::error_code a_wec, std::size_t) {
@@ -97,7 +97,7 @@ TEST_CASE("test_asio_tcp_loopback")
 
   client.close();
   if (server)
-    server->close();
+  server->close();
   acc.close();
 }
 
@@ -107,7 +107,7 @@ TEST_CASE("test_asio_tcp_loopback_awaitable")
 {
   ::asio::io_context io;
   ta::acceptor_adapter acc(io,
-    ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
+                           ::asio::ip::tcp::endpoint(::asio::ip::address_v4::loopback(), 0));
   const auto port = acc.local_endpoint().port();
   REQUIRE(port != 0);
 
@@ -146,7 +146,7 @@ TEST_CASE("test_asio_tcp_loopback_awaitable")
   io.run();
 
   if (failure)
-    std::rethrow_exception(failure);
+  std::rethrow_exception(failure);
   CHECK(ok);
   CHECK(received == payload.size());
 }

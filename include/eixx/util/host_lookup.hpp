@@ -27,7 +27,7 @@ inline bool is_ip_literal(const std::string& a_host)
   l_hints.ai_flags  = AI_NUMERICHOST;
   addrinfo* l_res = nullptr;
   if (::getaddrinfo(a_host.c_str(), nullptr, &l_hints, &l_res) != 0)
-    return false;
+  return false;
   ::freeaddrinfo(l_res);
   return true;
 }
@@ -39,7 +39,7 @@ inline std::string local_host_name()
 {
   char l_buf[256] = {};
   if (::gethostname(l_buf, sizeof(l_buf) - 1) != 0)
-    return std::string();
+  return std::string();
   return std::string(l_buf);
 }
 
@@ -53,7 +53,7 @@ inline bool host_resolves(const std::string& a_host)
   l_hints.ai_family = AF_UNSPEC;
   addrinfo* l_res = nullptr;
   if (::getaddrinfo(a_host.c_str(), nullptr, &l_hints, &l_res) != 0)
-    return false;
+  return false;
   ::freeaddrinfo(l_res);
   return true;
 }

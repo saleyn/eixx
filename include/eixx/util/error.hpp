@@ -82,17 +82,17 @@ inline std::error_code to_std_error(const std::error_code& a_ec)
 inline std::error_code to_std_error(const std::error_code& a_ec)
 {
   if (!a_ec)
-    return std::error_code();
+  return std::error_code();
   if (a_ec == ::asio::error::operation_aborted)
-    return std::make_error_code(std::errc::operation_canceled);
+  return std::make_error_code(std::errc::operation_canceled);
   if (a_ec == ::asio::error::not_connected)
-    return std::make_error_code(std::errc::not_connected);
+  return std::make_error_code(std::errc::not_connected);
   if (a_ec == ::asio::error::connection_aborted)
-    return std::make_error_code(std::errc::connection_aborted);
+  return std::make_error_code(std::errc::connection_aborted);
   if (a_ec == ::asio::error::eof)
-    return make_error_code(eixx_error::eof);
+  return make_error_code(eixx_error::eof);
   if (a_ec.category() == std::generic_category())
-    return std::error_code(a_ec.value(), std::generic_category());
+  return std::error_code(a_ec.value(), std::generic_category());
   return std::error_code(a_ec.value(), std::system_category());
 }
 #endif

@@ -48,7 +48,7 @@ template <typename F>
 class post_node : public ::boost::capy::work_node {
 public:
   explicit post_node(F a_f)
-    : m_fn(std::move(a_f))
+  : m_fn(std::move(a_f))
   {
     resume = [](::boost::capy::work_node* a_n) {
       std::unique_ptr<post_node> l_self(static_cast<post_node*>(a_n));

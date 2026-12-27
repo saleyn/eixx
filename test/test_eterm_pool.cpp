@@ -25,43 +25,43 @@ using namespace eixx;
 
 TEST_CASE("test_encode_atom_t")
 {
-    atom a("abc");
-    string s(eterm(a).encode(0));
-    const uint8_t expect[] = {131,ERL_SMALL_ATOM_UTF8_EXT,3,97,98,99};
-    REQUIRE(s.equal(expect));
+  atom a("abc");
+  string s(eterm(a).encode(0));
+  const uint8_t expect[] = {131,ERL_SMALL_ATOM_UTF8_EXT,3,97,98,99};
+  REQUIRE(s.equal(expect));
 }
 
 TEST_CASE("test_encode_binary_t")
 {
-    const char data[] = {1,2,3,4,5,6,7,8,9,10,11,12,13};
-    binary t(data, sizeof(data));
-    string s(eterm(t).encode(0));
-    const uint8_t expect[] = {131,109,0,0,0,13,1,2,3,4,5,6,7,8,9,10,11,12,13};
-    REQUIRE(s.equal(expect));
+  const char data[] = {1,2,3,4,5,6,7,8,9,10,11,12,13};
+  binary t(data, sizeof(data));
+  string s(eterm(t).encode(0));
+  const uint8_t expect[] = {131,109,0,0,0,13,1,2,3,4,5,6,7,8,9,10,11,12,13};
+  REQUIRE(s.equal(expect));
 }
 
 TEST_CASE("test_encode_double_t")
 {
-    double d = 12345.6789;
-    eterm t(d);
-    string s(t.encode(0));
-    const uint8_t expect[] = {131,70,64,200,28,214,230,49,248,161};
-    REQUIRE(s.equal(expect));
-    uintptr_t idx = 1;  // skipping the magic byte
-    eterm t1((const char*)expect, idx, sizeof(expect));
-    REQUIRE((d) == (t1.to_double()));
+  double d = 12345.6789;
+  eterm t(d);
+  string s(t.encode(0));
+  const uint8_t expect[] = {131,70,64,200,28,214,230,49,248,161};
+  REQUIRE(s.equal(expect));
+  uintptr_t idx = 1;  // skipping the magic byte
+  eterm t1((const char*)expect, idx, sizeof(expect));
+  REQUIRE((d) == (t1.to_double()));
 }
 
 TEST_CASE("test_encode_long_t")
 {
-    long d = 123;
-    eterm t(d);
-    string s(t.encode(0));
-    const uint8_t expect[] = {131,97,123};
-    REQUIRE(s.equal(expect));
-    uintptr_t idx = 1;  // skipping the magic byte
-    eterm t1((const char*)expect, idx, sizeof(expect));
-    REQUIRE((d) == (t1.to_long()));
+  long d = 123;
+  eterm t(d);
+  string s(t.encode(0));
+  const uint8_t expect[] = {131,97,123};
+  REQUIRE(s.equal(expect));
+  uintptr_t idx = 1;  // skipping the magic byte
+  eterm t1((const char*)expect, idx, sizeof(expect));
+  REQUIRE((d) == (t1.to_long()));
 }
 
 

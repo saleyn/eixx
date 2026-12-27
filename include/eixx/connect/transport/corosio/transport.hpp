@@ -108,7 +108,7 @@ connect_co(Socket& a_sock, Endpoint a_ep)
 {
   auto [l_ec] = co_await a_sock.connect(a_ep);
   if (l_ec)
-    throw std::system_error(l_ec, "connect");
+  throw std::system_error(l_ec, "connect");
 }
 
 template <typename Socket>
@@ -121,7 +121,7 @@ read_at_least(Socket& a_sock, std::span<std::byte> a_buf, std::size_t a_min)
       ::boost::capy::mutable_buffer(a_buf.data() + l_total,
                                     a_buf.size() - l_total));
     if (l_ec)
-      throw std::system_error(l_ec, "read");
+    throw std::system_error(l_ec, "read");
     l_total += l_n;
   }
   co_return l_total;
@@ -137,7 +137,7 @@ write_all(Socket& a_sock, std::span<const std::byte> a_buf)
       ::boost::capy::const_buffer(a_buf.data() + l_total,
                                   a_buf.size() - l_total));
     if (l_ec)
-      throw std::system_error(l_ec, "write");
+    throw std::system_error(l_ec, "write");
     l_total += l_n;
   }
   co_return l_total;
@@ -149,7 +149,7 @@ write_all_list(Socket& a_sock, std::deque<std::span<const std::byte>> a_bufs)
 {
   std::size_t l_total = 0;
   for (const auto& l_b : a_bufs)
-    l_total += co_await write_all(a_sock, l_b);
+  l_total += co_await write_all(a_sock, l_b);
   co_return l_total;
 }
 
@@ -169,36 +169,36 @@ public:
   using endpoint = ::boost::corosio::endpoint;
 
   explicit tcp_stream(::boost::corosio::io_context& a_ctx)
-    : m_ctx(a_ctx)
-    , m_socket(a_ctx)
+  : m_ctx(a_ctx)
+  , m_socket(a_ctx)
   {}
 
   /// Wrap a socket that was already accepted.
   tcp_stream(::boost::corosio::io_context& a_ctx,
              ::boost::corosio::tcp_socket&& a_socket)
-    : m_ctx(a_ctx)
-    , m_socket(std::move(a_socket))
+  : m_ctx(a_ctx)
+  , m_socket(std::move(a_socket))
   {}
 
   template <typename Handler>
   void async_connect(const endpoint& a_ep, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::connect_op(m_socket, a_ep,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                            std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_read_some(std::span<std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::read_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                         std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_write_some(std::span<const std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::write_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                          std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   //--- Awaitable forms. Failures are thrown as std::system_error.
@@ -272,8 +272,8 @@ public:
   using endpoint = ::boost::corosio::endpoint;
 
   explicit tcp_resolver(::boost::corosio::io_context& a_ctx)
-    : m_ctx(a_ctx)
-    , m_res(a_ctx)
+  : m_ctx(a_ctx)
+  , m_res(a_ctx)
   {}
 
   template <typename Handler>
@@ -281,7 +281,7 @@ public:
                      Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::resolve_op(m_res, a_host, a_svc,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                            std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   /// Resolves host and service. Failures are thrown as std::system_error.
@@ -290,7 +290,7 @@ public:
   {
     auto [l_ec, l_eps] = co_await m_res.resolve(a_host, a_svc);
     if (l_ec)
-      throw std::system_error(l_ec, "resolve");
+    throw std::system_error(l_ec, "resolve");
     co_return std::vector<endpoint>(l_eps.begin(), l_eps.end());
   }
 
@@ -306,16 +306,16 @@ class tcp_acceptor {
 public:
   tcp_acceptor(::boost::corosio::io_context& a_ctx,
                ::boost::corosio::endpoint a_ep)
-    : m_ctx(a_ctx)
-    , m_acc(a_ctx, a_ep)
-    , m_accepted(a_ctx)
+  : m_ctx(a_ctx)
+  , m_acc(a_ctx, a_ep)
+  , m_accepted(a_ctx)
   {}
 
   template <typename Handler>
   void async_accept(Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::accept_op(m_acc, m_accepted,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                           std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   /// Moves the connection accepted by the last async_accept() into a stream.
@@ -346,36 +346,36 @@ public:
   using endpoint = ::boost::corosio::local_endpoint;
 
   explicit uds_stream(::boost::corosio::io_context& a_ctx)
-    : m_ctx(a_ctx)
-    , m_socket(a_ctx)
+  : m_ctx(a_ctx)
+  , m_socket(a_ctx)
   {}
 
   /// Wrap a socket that was already accepted.
   uds_stream(::boost::corosio::io_context& a_ctx,
              ::boost::corosio::local_stream_socket&& a_socket)
-    : m_ctx(a_ctx)
-    , m_socket(std::move(a_socket))
+  : m_ctx(a_ctx)
+  , m_socket(std::move(a_socket))
   {}
 
   template <typename Handler>
   void async_connect(const endpoint& a_ep, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::connect_op(m_socket, a_ep,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                            std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_read_some(std::span<std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::read_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                         std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   template <typename Handler>
   void async_write_some(std::span<const std::byte> a_buf, Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::write_op(m_socket, a_buf,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                          std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   //--- Awaitable forms. Failures are thrown as std::system_error.
@@ -413,7 +413,7 @@ public:
   {
     auto [l_ec, l_ep] = ::boost::corosio::make_local_endpoint(a_path);
     if (l_ec)
-      throw std::system_error(l_ec, "uds endpoint");
+    throw std::system_error(l_ec, "uds endpoint");
     return l_ep;
   }
 
@@ -447,27 +447,27 @@ class uds_acceptor {
 public:
   uds_acceptor(::boost::corosio::io_context& a_ctx,
                const std::string& a_path)
-    : m_ctx(a_ctx)
-    , m_acc(a_ctx)
-    , m_accepted(a_ctx)
+  : m_ctx(a_ctx)
+  , m_acc(a_ctx)
+  , m_accepted(a_ctx)
   {
     auto [l_lec, l_ep] = ::boost::corosio::make_local_endpoint(a_path);
     if (l_lec)
-      throw std::system_error(l_lec, "uds endpoint");
+    throw std::system_error(l_lec, "uds endpoint");
     if (auto l_ec = m_acc.open())
-      throw std::system_error(l_ec, "uds open");
+    throw std::system_error(l_ec, "uds open");
     if (auto l_ec = m_acc.bind(l_ep,
-          ::boost::corosio::bind_option::unlink_existing))
-      throw std::system_error(l_ec, "uds bind");
+                               ::boost::corosio::bind_option::unlink_existing))
+    throw std::system_error(l_ec, "uds bind");
     if (auto l_ec = m_acc.listen())
-      throw std::system_error(l_ec, "uds listen");
+    throw std::system_error(l_ec, "uds listen");
   }
 
   template <typename Handler>
   void async_accept(Handler&& a_h)
   {
     detail::spawn(m_ctx, detail::accept_op(m_acc, m_accepted,
-      std::decay_t<Handler>(std::forward<Handler>(a_h))));
+                                           std::decay_t<Handler>(std::forward<Handler>(a_h))));
   }
 
   /// Awaitable form of async_accept. Failures are thrown as std::system_error.
@@ -475,7 +475,7 @@ public:
   {
     auto [l_ec] = co_await m_acc.accept(m_accepted);
     if (l_ec)
-      throw std::system_error(l_ec, "uds accept");
+    throw std::system_error(l_ec, "uds accept");
   }
 
   /// Moves the connection accepted by the last async_accept() into a stream.
@@ -501,7 +501,7 @@ private:
 class timer {
 public:
   explicit timer(::boost::corosio::io_context& a_ctx)
-    : m_ctx(a_ctx)
+  : m_ctx(a_ctx)
   {}
 
   template <typename Rep, typename Period>
@@ -511,7 +511,7 @@ public:
     // Cap it, so the conversion to nanoseconds cannot overflow.
     constexpr auto l_cap = std::chrono::hours(24 * 365 * 100);
     if (a_dur > l_cap)
-      a_dur = l_cap;
+    a_dur = l_cap;
     m_dur = std::chrono::duration_cast<std::chrono::nanoseconds>(a_dur);
   }
 
@@ -527,7 +527,7 @@ public:
   std::size_t cancel()
   {
     if (!m_stop.stop_possible() || m_stop.stop_requested())
-      return 0;
+    return 0;
     m_stop.request_stop();
     return 1;
   }

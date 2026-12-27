@@ -33,43 +33,43 @@ limitations under the License.
 namespace eixx {
 namespace marshal {
 
-    template <typename Alloc> class tuple;
-    template <typename Alloc> class list;
-    class var;
+  template <typename Alloc> class tuple;
+  template <typename Alloc> class list;
+  class var;
 
-    template <typename ResultType, typename Visitor>
-    struct wrap {
-        const ResultType result;
-        template <typename Param1>
-        wrap(const Visitor& v, const Param1& t1)
-            : result( v(t1) )
-        {}
-    };
+  template <typename ResultType, typename Visitor>
+  struct wrap {
+    const ResultType result;
+    template <typename Param1>
+    wrap(const Visitor& v, const Param1& t1)
+      : result( v(t1) )
+    {}
+  };
 
-    template <typename Visitor>
-    struct wrap<void, Visitor> {
-        template <typename Param1>
-        wrap(const Visitor& v, const Param1& t) { v(t); }
-    };
+  template <typename Visitor>
+  struct wrap<void, Visitor> {
+    template <typename Param1>
+    wrap(const Visitor& v, const Param1& t) { v(t); }
+  };
 
 template <typename Derived, typename ResultType>
 struct static_visitor {
-    typedef ResultType result_type;
+  typedef ResultType result_type;
 
-    template <typename Alloc>
-    ResultType apply_visitor(const eterm<Alloc>& et) const {
-        return et.visit(*static_cast<const Derived*>(this)).result;
-    }
+  template <typename Alloc>
+  ResultType apply_visitor(const eterm<Alloc>& et) const {
+    return et.visit(*static_cast<const Derived*>(this)).result;
+  }
 };
 
 template <typename Derived>
 struct static_visitor<Derived, void> {
-    typedef void result_type;
+  typedef void result_type;
 
-    template <typename Alloc>
-    void apply_visitor(const eterm<Alloc>& et) const {
-        et.visit(*static_cast<const Derived*>(this));
-    }
+  template <typename Alloc>
+  void apply_visitor(const eterm<Alloc>& et) const {
+    et.visit(*static_cast<const Derived*>(this));
+  }
 };
 
 } // namespace marshal

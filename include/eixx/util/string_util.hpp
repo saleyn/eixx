@@ -40,22 +40,22 @@ namespace eixx {
 /// unsigned integer less than 256.
 template <typename Stream>
 inline Stream& to_binary_string(Stream& out, const char* buf, size_t sz) {
-    out << "<<";
-    const char* begin = buf, *end = buf + sz;
-    for(const char* p = begin; p != end; ++p) {
-        out << (p == begin ? "" : ",") << (int)*(unsigned char*)p;
-    }
-    out << ">>";
-    return out;
+  out << "<<";
+  const char* begin = buf, *end = buf + sz;
+  for(const char* p = begin; p != end; ++p) {
+    out << (p == begin ? "" : ",") << (int)*(unsigned char*)p;
+  }
+  out << ">>";
+  return out;
 }
 
 /// Convert the content of a buffer to a binary string in the form:
 /// \verbatim <<I1, I2, ..., In>> \endverbatim where <tt>Ik</tt> is
 /// unsigned integer less than 256.
 inline std::string to_binary_string(const char* a, size_t sz) {
-    std::stringstream oss;
-    to_binary_string(oss, a, sz);
-    return oss.str();
+  std::stringstream oss;
+  to_binary_string(oss, a, sz);
+  return oss.str();
 }
 
 /// Convert string to integer
@@ -67,34 +67,34 @@ inline std::string to_binary_string(const char* a, size_t sz) {
 //
 template <typename T, bool TillEOL = true>
 inline const char* fast_atoi(const char* a_str, const char* a_end, T& res) {
-    if (a_str >= a_end) return nullptr;
+  if (a_str >= a_end) return nullptr;
 
-    bool l_neg;
+  bool l_neg;
 
-    if (*a_str == '-') { l_neg = true; ++a_str; }
-    else               { l_neg = false; }
+  if (*a_str == '-') { l_neg = true; ++a_str; }
+  else               { l_neg = false; }
 
-    T x = 0;
+  T x = 0;
 
-    do {
-        const int c = *a_str - '0';
-        if (c < 0 || c > 9) {
-            if (TillEOL)
-               return nullptr;
-            break;
-        }
-        x = (x << 3) + (x << 1) + c;
-    } while (++a_str != a_end);
+  do {
+    const int c = *a_str - '0';
+    if (c < 0 || c > 9) {
+      if (TillEOL)
+           return nullptr;
+      break;
+    }
+    x = (x << 3) + (x << 1) + c;
+  } while (++a_str != a_end);
 
-    res = l_neg ? -x : x;
-    return a_str;
+  res = l_neg ? -x : x;
+  return a_str;
 }
 
 } // namespace eixx
 
 namespace std {
 
-    template <size_t N>
-    std::string to_string(const uint8_t (&s)[N]) { return std::string((const char*)s, N); }
+  template <size_t N>
+  std::string to_string(const uint8_t (&s)[N]) { return std::string((const char*)s, N); }
 
 }

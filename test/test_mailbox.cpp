@@ -35,30 +35,30 @@ using namespace eixx;
 
 TEST_CASE("test_mailbox")
 {
-    ::eixx::transport::io_context io;
-    otp_node node(io, "a");
-    const atom am_io_server("io_server");
-    const atom am_main("main");
+  ::eixx::transport::io_context io;
+  otp_node node(io, "a");
+  const atom am_io_server("io_server");
+  const atom am_main("main");
 
-    //std::cerr << "mailbox count " << node.registry().count() << std::endl;
+  //std::cerr << "mailbox count " << node.registry().count() << std::endl;
+  {
+    otp_mailbox::pointer a(node.create_mailbox(am_io_server));
+    otp_mailbox::pointer b(node.create_mailbox(am_main));
+    //REQUIRE((*a.get()) != (*b.get()));
+
+    otp_mailbox* ag = node.get_mailbox(atom("io_server"));
+    otp_mailbox* bg = node.get_mailbox(atom("main"));
+
     {
-        otp_mailbox::pointer a(node.create_mailbox(am_io_server));
-        otp_mailbox::pointer b(node.create_mailbox(am_main));
-        //REQUIRE((*a.get()) != (*b.get()));
+      REQUIRE((ag) != (static_cast<otp_mailbox*>(NULL)));
+      REQUIRE((bg) != (static_cast<otp_mailbox*>(NULL)));
 
-        otp_mailbox* ag = node.get_mailbox(atom("io_server"));
-        otp_mailbox* bg = node.get_mailbox(atom("main"));
-
-        {
-            REQUIRE((ag) != (static_cast<otp_mailbox*>(NULL)));
-            REQUIRE((bg) != (static_cast<otp_mailbox*>(NULL)));
-
-            REQUIRE((*a) == (*ag));
-            REQUIRE((*b) == (*bg));
-        }
-
-        //node.registry().erase(a.get());
-        //node.registry().erase(b.get());
+      REQUIRE((*a) == (*ag));
+      REQUIRE((*b) == (*bg));
     }
-    //std::cerr << "mailbox count " << node.registry().count() << std::endl;
+
+    //node.registry().erase(a.get());
+    //node.registry().erase(b.get());
+  }
+  //std::cerr << "mailbox count " << node.registry().count() << std::endl;
 }

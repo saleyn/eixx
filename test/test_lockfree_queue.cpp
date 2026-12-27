@@ -83,7 +83,7 @@ struct failing_alloc
   T* allocate(std::size_t a_n)
   {
     if (s_budget == 0)
-      return nullptr;
+    return nullptr;
     --s_budget;
     return static_cast<T*>(std::malloc(a_n * sizeof(T)));
   }
@@ -118,7 +118,7 @@ TEST_CASE("test_lockfree_queue_fifo")
 {
   lockfree_queue<int> q;
   for (int i = 0; i < 1000; ++i)
-    REQUIRE(q.push(i));
+  REQUIRE(q.push(i));
 
   CHECK(!q.empty());
 
@@ -140,7 +140,7 @@ TEST_CASE("test_lockfree_queue_block_allocations_use_alloc")
   {
     lockfree_queue<int, counting_alloc<char>> q;
     for (int i = 0; i < 10000; ++i)
-      REQUIRE(q.push(i));
+    REQUIRE(q.push(i));
 
     CHECK((counting_alloc<char>::s_allocs) > (0u));
 

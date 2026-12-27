@@ -36,57 +36,57 @@ limitations under the License.
 namespace eixx {
 
 namespace detail {
-    template <typename T>
-    class debug_allocator : public std::allocator<T> {
-        typedef std::allocator<T> base_t;
-        int count(int add = 0) {
-            static int s_count;
-            if (add) s_count += add;
-            return s_count;
-        }
+  template <typename T>
+  class debug_allocator : public std::allocator<T> {
+    typedef std::allocator<T> base_t;
+    int count(int add = 0) {
+      static int s_count;
+      if (add) s_count += add;
+      return s_count;
+    }
 
-    public:
-        debug_allocator() throw() {}
-        debug_allocator(const base_t& a) throw() : base_t(a) {}
-        debug_allocator(const debug_allocator& a) throw() : base_t(a) {}
-        template <typename U>
-        debug_allocator(const debug_allocator<U>&) throw() {}
+  public:
+    debug_allocator() throw() {}
+    debug_allocator(const base_t& a) throw() : base_t(a) {}
+    debug_allocator(const debug_allocator& a) throw() : base_t(a) {}
+    template <typename U>
+    debug_allocator(const debug_allocator<U>&) throw() {}
 
-        template<typename U> struct rebind {
-            typedef debug_allocator<U> other;
-        };
-
-        T* allocate(size_t sz) {
-            T* p = base_t::allocate(sz);
-            std::cout << "Allocated " << sizeof(T)*sz << " bytes [" << (void*)p << "] count="
-                      << count(1) << std::endl;
-            return p;
-        }
-
-        void deallocate(T* p, size_t sz) {
-            std::cout << "Freed [" << (void*)p << "] sz=" << sizeof(T)*sz
-                      << ", count=" << count(-1) << std::endl;
-            base_t::deallocate(p, sz);
-        }
-
-        void construct(void* p, const T& v) {
-            std::cout << "Constructing " << p << " size=" << sizeof(T) << std::endl;
-            ::new (p) T(v);
-        }
+    template<typename U> struct rebind {
+      typedef debug_allocator<U> other;
     };
+
+    T* allocate(size_t sz) {
+      T* p = base_t::allocate(sz);
+      std::cout << "Allocated " << sizeof(T)*sz << " bytes [" << (void*)p << "] count="
+                  << count(1) << std::endl;
+      return p;
+    }
+
+    void deallocate(T* p, size_t sz) {
+      std::cout << "Freed [" << (void*)p << "] sz=" << sizeof(T)*sz
+                  << ", count=" << count(-1) << std::endl;
+      base_t::deallocate(p, sz);
+    }
+
+    void construct(void* p, const T& v) {
+      std::cout << "Constructing " << p << " size=" << sizeof(T) << std::endl;
+      ::new (p) T(v);
+    }
+  };
 }
 
 struct allocator_t : public detail::debug_allocator<char>
 {
-    typedef detail::debug_allocator<char> base_t;
+  typedef detail::debug_allocator<char> base_t;
 
-    allocator_t() throw() {}
-    allocator_t(const base_t& a) throw() : base_t(a) {}
-    allocator_t(const allocator_t& a) throw() : base_t(a) {}
+  allocator_t() throw() {}
+  allocator_t(const base_t& a) throw() : base_t(a) {}
+  allocator_t(const allocator_t& a) throw() : base_t(a) {}
 
-    template<typename T> struct rebind {
-        typedef detail::debug_allocator<T> other;
-    };
+  template<typename T> struct rebind {
+    typedef detail::debug_allocator<T> other;
+  };
 };
 
 } // namespace eixx

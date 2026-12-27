@@ -48,122 +48,122 @@ enum trace_op { TRACE_OFF = -1, TRACE_GET = 0, TRACE_ON = 1 };
  */
 template <class Alloc>
 class trace : protected tuple<Alloc> {
-    trace() {}
+  trace() {}
 
-    /// Increment the serial number. This method is not atomic.
-    void inc_serial() { long n = serial(); (*this)[4] = n; (*this)[2] = n+1; }
+  /// Increment the serial number. This method is not atomic.
+  void inc_serial() { long n = serial(); (*this)[4] = n; (*this)[2] = n+1; }
     
-    void check_clock(long& clock) {
-        long n = serial(); if (n > clock) (*this)[4] = clock = n;
-    }
+  void check_clock(long& clock) {
+    long n = serial(); if (n > clock) (*this)[4] = clock = n;
+  }
 
 public:
 
-    /**
-     * Create an Erlang trace tocken from its components using provided allocator.
-     **/
-    trace(long a_flags, long a_label, long a_serial, const epid<Alloc>& a_from, 
-          long a_prev,  const Alloc& a_alloc = Alloc()) 
-        : tuple<Alloc>(5, a_alloc)
-    {
-        this->init_element(0, a_flags);
-        this->init_element(1, a_label);
-        this->init_element(2, a_serial);
-        this->init_element(3, a_from);
-        this->init_element(4, a_prev);
-        this->set_initialized();
-    }
+  /**
+   * Create an Erlang trace tocken from its components using provided allocator.
+   **/
+  trace(long a_flags, long a_label, long a_serial, const epid<Alloc>& a_from, 
+        long a_prev,  const Alloc& a_alloc = Alloc()) 
+    : tuple<Alloc>(5, a_alloc)
+  {
+    this->init_element(0, a_flags);
+    this->init_element(1, a_label);
+    this->init_element(2, a_serial);
+    this->init_element(3, a_from);
+    this->init_element(4, a_prev);
+    this->set_initialized();
+  }
 
-    /// Decode the pid from a binary buffer.
-    trace(const char* buf, uintptr_t& idx, size_t a_size, const Alloc& a_alloc = Alloc())
-        : tuple<Alloc>(buf, idx, a_size, a_alloc)
-    {
-        if (size() != 5 || (*this)[0].type() != LONG
-                        || (*this)[1].type() != LONG
-                        || (*this)[2].type() != LONG
-                        || (*this)[3].type() != PID
-                        || (*this)[4].type() != LONG)
-            throw err_decode_exception("Invalid trace token type!", idx);
-    }
+  /// Decode the pid from a binary buffer.
+  trace(const char* buf, uintptr_t& idx, size_t a_size, const Alloc& a_alloc = Alloc())
+    : tuple<Alloc>(buf, idx, a_size, a_alloc)
+  {
+    if (size() != 5 || (*this)[0].type() != LONG
+        || (*this)[1].type() != LONG
+        || (*this)[2].type() != LONG
+        || (*this)[3].type() != PID
+        || (*this)[4].type() != LONG)
+      throw err_decode_exception("Invalid trace token type!", idx);
+  }
 
-    trace(const trace& rhs) : tuple<Alloc>(rhs) {}
+  trace(const trace& rhs) : tuple<Alloc>(rhs) {}
 
-    ~trace() {}
+  ~trace() {}
 
-    void operator= (const trace& rhs) {
-        tuple<Alloc>::operator= (static_cast<const tuple<Alloc>&>(rhs));
-    }
+  void operator= (const trace& rhs) {
+    tuple<Alloc>::operator= (static_cast<const tuple<Alloc>&>(rhs));
+  }
 
-    /// Get the flags from the trace.
-    long flags()            const { return (*this)[0].to_long(); }
+  /// Get the flags from the trace.
+  long flags()            const { return (*this)[0].to_long(); }
 
-    /// Get the label from the trace.
-    long label()            const { return (*this)[1].to_long(); }
+  /// Get the label from the trace.
+  long label()            const { return (*this)[1].to_long(); }
 
-    /// Get the serial number from the trace.
-    long serial()           const { return (*this)[2].to_long(); } 
+  /// Get the serial number from the trace.
+  long serial()           const { return (*this)[2].to_long(); } 
 
-    /// Get the pid of sender from the trace
-    const epid<Alloc>& from() const { return (*this)[3].to_pid(); }
+  /// Get the pid of sender from the trace
+  const epid<Alloc>& from() const { return (*this)[3].to_pid(); }
 
-    /// Get the prev number from the trace.
-    long prev()             const { return (*this)[4].to_long(); }
+  /// Get the prev number from the trace.
+  long prev()             const { return (*this)[4].to_long(); }
 
-    bool   initialized()    const { return tuple<Alloc>::initialized(); }
-    size_t size()           const { return tuple<Alloc>::size(); }
+  bool   initialized()    const { return tuple<Alloc>::initialized(); }
+  size_t size()           const { return tuple<Alloc>::size(); }
 
-    bool operator== (const trace<Alloc>& rhs) const {
-        return tuple<Alloc>::operator== (static_cast<const tuple<Alloc>&>(rhs));
-    }
+  bool operator== (const trace<Alloc>& rhs) const {
+    return tuple<Alloc>::operator== (static_cast<const tuple<Alloc>&>(rhs));
+  }
 
-    bool operator< (const trace<Alloc>& rhs) const {
-        return *static_cast<const tuple<Alloc>*>(this) < static_cast<const tuple<Alloc>&>(rhs);
-    }
+  bool operator< (const trace<Alloc>& rhs) const {
+    return *static_cast<const tuple<Alloc>*>(this) < static_cast<const tuple<Alloc>&>(rhs);
+  }
 
-    size_t encode_size() const { return tuple<Alloc>::encode_size(); }
+  size_t encode_size() const { return tuple<Alloc>::encode_size(); }
 
-    void encode(char* buf, uintptr_t& idx, size_t size) const {
-        tuple<Alloc>::encode(buf, idx, size);
-    }
+  void encode(char* buf, uintptr_t& idx, size_t size) const {
+    tuple<Alloc>::encode(buf, idx, size);
+  }
 
-    std::ostream& dump(std::ostream& out, const varbind<Alloc>* =NULL) const {
-        return out << *static_cast<const tuple<Alloc>*>(this);
-    }
+  std::ostream& dump(std::ostream& out, const varbind<Alloc>* =NULL) const {
+    return out << *static_cast<const tuple<Alloc>*>(this);
+  }
 
-    /// Provides support for message tracing facility.
-    static trace<Alloc>* tracer(trace_op op, const trace<Alloc>* token = NULL) {
-        static trace<Alloc> save_token;
-        static bool     tracing = false;
-        static long clock   = 0;
+  /// Provides support for message tracing facility.
+  static trace<Alloc>* tracer(trace_op op, const trace<Alloc>* token = NULL) {
+    static trace<Alloc> save_token;
+    static bool     tracing = false;
+    static long clock   = 0;
 
-        switch (op) {
-            case TRACE_OFF: tracing = false; break;
-            case TRACE_GET:
-                if (tracing) {
-                    clock++;
-                    save_token.inc_serial();
-                    return &save_token;
-                }
-                break;
-            case TRACE_ON:
-                assert(token != NULL);
-                tracing = true;
-                save_token = *token;
-                save_token.check_clock(clock);
-                break;
+    switch (op) {
+      case TRACE_OFF: tracing = false; break;
+      case TRACE_GET:
+        if (tracing) {
+          clock++;
+          save_token.inc_serial();
+          return &save_token;
         }
-        return NULL;
+        break;
+      case TRACE_ON:
+        assert(token != NULL);
+        tracing = true;
+        save_token = *token;
+        save_token.check_clock(clock);
+        break;
     }
+    return NULL;
+  }
 };
 
 } //namespace marshal
 } //namespace eixx
 
 namespace std {
-    template <typename Alloc>
-    ostream& operator<< (ostream& out, const eixx::marshal::trace<Alloc>& a) {
-        return a.dump(out);
-    }
+  template <typename Alloc>
+  ostream& operator<< (ostream& out, const eixx::marshal::trace<Alloc>& a) {
+    return a.dump(out);
+  }
 
 } // namespace std
 

@@ -29,7 +29,7 @@ The connectivity library implements a richer set of features than
 what's available in erl_interface - it fully supports process
 linking and monitoring.  The library is fully asynchronous and allows
 handling many connections and mailboxes in one OS thread.
-See [docs/linking-and-monitoring.md](docs/linking-and-monitoring.md) for how
+See [Linking and Monitoring](docs/linking-and-monitoring.md) for how
 to link and monitor mailboxes.
 
 The library depends on standalone Asio (http://think-async.com/Asio), which
@@ -91,7 +91,7 @@ There are three sets of variables present in this file:
    * `DIR:INSTALL=...` - Install directory
 
    They may contain macros:
-   
+
       * `@PROJECT@`   - name of current project (from CMakeList.txt)
       * `@VERSION@`   - project version number  (from CMakeList.txt)
       * `@BUILD@`     - build type (from command line)
@@ -310,9 +310,9 @@ Test distributed transport:
                     {put_chars,<<"This is a test string">>}}}
 
 The message above is a result of the `on_connect()` handler in `test_node.cpp`
-issuing an rpc call to the abc@fc12 node of `io:put_chars("This is a test 
-string")'. This the call selects a locally registered process called 
-'io_server' as the group leader for this rpc call, the I/O output is sent 
+issuing an rpc call to the abc@fc12 node of `io:put_chars("This is a test
+string")'. This the call selects a locally registered process called
+'io_server' as the group leader for this rpc call, the I/O output is sent
 to that mailbox.
 
 Now you can try to send a message from Erlang to the 'main' mailbox

@@ -35,7 +35,7 @@ using namespace eixx;
 
 TEST_CASE("test_node")
 {
-    std::string l_hostname("localhost");
+  std::string l_hostname("localhost");
 
-    REQUIRE(eixx::util::host_resolves(l_hostname));
+  REQUIRE(eixx::util::host_resolves(l_hostname));
 }
