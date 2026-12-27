@@ -174,5 +174,10 @@ int main(int argc, char* argv[]) {
 
     node.run();
 
+    // The mailboxes are globals. Release them while the node is alive, or
+    // their destructors run during exit() and use the destroyed node.
+    g_main.reset();
+    g_io_server.reset();
+
     return 0;
 }
