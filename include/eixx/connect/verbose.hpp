@@ -15,8 +15,8 @@ namespace eixx {
 // otp_node.on_status reporting level
 enum report_level {
       REPORT_INFO
-    , REPORT_WARNING
-    , REPORT_ERROR
+  , REPORT_WARNING
+  , REPORT_ERROR
 };
 
 namespace connect {
@@ -24,12 +24,12 @@ namespace connect {
 // Verboseness level
 enum verbose_type {
       VERBOSE_NONE
-    , VERBOSE_TEST
-    , VERBOSE_DEBUG
-    , VERBOSE_INFO
-    , VERBOSE_MESSAGE
-    , VERBOSE_WIRE
-    , VERBOSE_TRACE
+  , VERBOSE_TEST
+  , VERBOSE_DEBUG
+  , VERBOSE_INFO
+  , VERBOSE_MESSAGE
+  , VERBOSE_WIRE
+  , VERBOSE_TRACE
 };
 
 } // namespace connect

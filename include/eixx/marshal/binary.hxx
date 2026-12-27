@@ -37,36 +37,36 @@ namespace marshal {
 template <class Alloc>
 binary<Alloc>::binary(const char* buf, uintptr_t& idx, [[maybe_unused]] size_t size, const Alloc& a_alloc)
 {
-    const char* s   = buf + idx;
-    const char* s0  = s;
-    uint8_t     tag = get8(s);
+  const char* s   = buf + idx;
+  const char* s0  = s;
+  uint8_t     tag = get8(s);
 
-    if (tag != ERL_BINARY_EXT)
-        throw err_decode_exception("Error decoding binary's type", idx, tag);
+  if (tag != ERL_BINARY_EXT)
+    throw err_decode_exception("Error decoding binary's type", idx, tag);
 
-    uint32_t sz = get32be(s);
-    m_blob = new blob<char, Alloc>(sz, a_alloc);
-    memcpy(m_blob->data(),s,sz);
+  uint32_t sz = get32be(s);
+  m_blob = new blob<char, Alloc>(sz, a_alloc);
+  memcpy(m_blob->data(),s,sz);
 
-    idx += static_cast<uintptr_t>(s - s0) + sz;
-    assert((size_t)idx <= size);
+  idx += static_cast<uintptr_t>(s - s0) + sz;
+  assert((size_t)idx <= size);
 }
 
 template <class Alloc>
 void binary<Alloc>::encode(char* buf, uintptr_t& idx, [[maybe_unused]] size_t size) const
 {
-    char* s  = buf + idx;
-    char* s0 = s;
-    put8(s,ERL_BINARY_EXT);
-    size_t sz = this->size();
-    if (sz > UINT32_MAX)
-        throw err_encode_exception("BINARY_EXT length exceeds maximum");
-    uint32_t len = (uint32_t)sz;
-    put32be(s, len);
-    memmove(s, this->data(), len);
-    s += len;
-    idx += static_cast<uintptr_t>(s - s0);
-    assert((size_t)idx <= size);
+  char* s  = buf + idx;
+  char* s0 = s;
+  put8(s,ERL_BINARY_EXT);
+  size_t sz = this->size();
+  if (sz > UINT32_MAX)
+    throw err_encode_exception("BINARY_EXT length exceeds maximum");
+  uint32_t len = (uint32_t)sz;
+  put32be(s, len);
+  memmove(s, this->data(), len);
+  s += len;
+  idx += static_cast<uintptr_t>(s - s0);
+  assert((size_t)idx <= size);
 }
 
 } // namespace marshal

@@ -44,12 +44,12 @@ public:
   using socket_type = typename Protocol::socket;
 
   explicit stream_adapter(::asio::io_context& a_svc)
-    : m_socket(a_svc)
+  : m_socket(a_svc)
   {}
 
   /// Wrap a socket that was already connected or accepted.
   explicit stream_adapter(socket_type&& a_socket)
-    : m_socket(std::move(a_socket))
+  : m_socket(std::move(a_socket))
   {}
 
   template <typename Handler>
@@ -161,7 +161,7 @@ public:
     std::vector<::asio::const_buffer> l_bufs;
     l_bufs.reserve(a_bufs.size());
     for (const auto& l_b : a_bufs)
-      l_bufs.emplace_back(l_b.data(), l_b.size());
+    l_bufs.emplace_back(l_b.data(), l_b.size());
     co_return co_await ::asio::async_write(m_socket, l_bufs, ::asio::use_awaitable);
   }
 
@@ -187,7 +187,7 @@ public:
   using endpoint = ::asio::ip::tcp::endpoint;
 
   explicit resolver_adapter(::asio::io_context& a_svc)
-    : m_resolver(a_svc)
+  : m_resolver(a_svc)
   {}
 
   template <typename Handler>
@@ -227,8 +227,8 @@ public:
   using endpoint = ::asio::ip::tcp::endpoint;
 
   acceptor_adapter(::asio::io_context& a_svc, const endpoint& a_ep)
-    : m_acceptor(a_svc, a_ep)
-    , m_pending(a_svc)
+  : m_acceptor(a_svc, a_ep)
+  , m_pending(a_svc)
   {}
 
   template <typename Handler>
@@ -274,8 +274,8 @@ private:
 class uds_acceptor {
 public:
   uds_acceptor(::asio::io_context& a_svc, const std::string& a_path)
-    : m_acceptor(a_svc, prepare(a_path))
-    , m_pending(a_svc)
+  : m_acceptor(a_svc, prepare(a_path))
+  , m_pending(a_svc)
   {}
 
   template <typename Handler>
@@ -326,7 +326,7 @@ private:
 class timer_adapter {
 public:
   explicit timer_adapter(::asio::io_context& a_svc)
-    : m_timer(a_svc)
+  : m_timer(a_svc)
   {}
 
   void expires_after(std::chrono::milliseconds a_d)

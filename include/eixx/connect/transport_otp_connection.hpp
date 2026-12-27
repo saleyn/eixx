@@ -103,28 +103,28 @@ const char* connection_type_to_str(connection_type a_type);
 //------------------------------------------------------------------------------
 // See: https://github.com/erlang/otp/blob/OTP-24.0.5/lib/erl_interface/src/connect/ei_connect.c#L2272-L2287
 inline constexpr uint64_t LOCAL_FLAGS = (
-                        DFLAG_EXTENDED_REFERENCES
-                        | DFLAG_DIST_MONITOR
-                        | DFLAG_EXTENDED_PIDS_PORTS
-                        | DFLAG_FUN_TAGS
-                        | DFLAG_NEW_FUN_TAGS
-                        | DFLAG_NEW_FLOATS
-                        | DFLAG_SMALL_ATOM_TAGS
-                        | DFLAG_UTF8_ATOMS
-                        | DFLAG_MAP_TAG
-                        | DFLAG_BIG_CREATION
-                        | DFLAG_EXPORT_PTR_TAG
-                        | DFLAG_BIT_BINARIES
+            DFLAG_EXTENDED_REFERENCES
+            | DFLAG_DIST_MONITOR
+            | DFLAG_EXTENDED_PIDS_PORTS
+            | DFLAG_FUN_TAGS
+            | DFLAG_NEW_FUN_TAGS
+            | DFLAG_NEW_FLOATS
+            | DFLAG_SMALL_ATOM_TAGS
+            | DFLAG_UTF8_ATOMS
+            | DFLAG_MAP_TAG
+            | DFLAG_BIG_CREATION
+            | DFLAG_EXPORT_PTR_TAG
+            | DFLAG_BIT_BINARIES
 #ifdef DFLAG_HANDSHAKE_23
-                        | DFLAG_HANDSHAKE_23
+            | DFLAG_HANDSHAKE_23
 #endif
 #ifdef DFLAG_V4_NC
-                        | DFLAG_V4_NC
+            | DFLAG_V4_NC
 #endif
 #ifdef DFLAG_UNLINK_ID
-                        | DFLAG_UNLINK_ID
+            | DFLAG_UNLINK_ID
 #endif
-                        );
+            );
 
 //----------------------------------------------------------------------------
 // Base connection class.
@@ -135,296 +135,296 @@ inline constexpr uint64_t LOCAL_FLAGS = (
 /// and communication between the Handler and transport layer.
 template <typename Handler, typename Alloc>
 class connection
-    : public std::enable_shared_from_this< connection<Handler, Alloc> >
+  : public std::enable_shared_from_this< connection<Handler, Alloc> >
 {
 public:
-    connection(const connection&) = delete;
-    connection& operator=(const connection&) = delete;
+  connection(const connection&) = delete;
+  connection& operator=(const connection&) = delete;
 
 protected:
-    static const size_t         s_header_size;
-    static const char           s_header_magic;
-    static const eterm<Alloc>   s_null_cookie;
+  static const size_t         s_header_size;
+  static const char           s_header_magic;
+  static const eterm<Alloc>   s_null_cookie;
 
-    ::eixx::transport::io_context&    m_io_context;
-    /// The handler used to process the incoming request.
-    Handler*                    m_handler;
-    connection_type             m_type;
-    atom                        m_remote_nodename;
-    atom                        m_this_node;
-    uint32_t                    m_this_creation;
-    atom                        m_cookie;
+  ::eixx::transport::io_context&    m_io_context;
+  /// The handler used to process the incoming request.
+  Handler*                    m_handler;
+  connection_type             m_type;
+  atom                        m_remote_nodename;
+  atom                        m_this_node;
+  uint32_t                    m_this_creation;
+  atom                        m_cookie;
 
-    Alloc                       m_allocator;
+  Alloc                       m_allocator;
 
-    bool                        m_got_header;       /// true after packet header was read
-    size_t                      m_packet_size;      /// size of next incoming packet
-    size_t                      m_in_msg_count;
-    size_t                      m_out_msg_count;
+  bool                        m_got_header;       /// true after packet header was read
+  size_t                      m_packet_size;      /// size of next incoming packet
+  size_t                      m_in_msg_count;
+  size_t                      m_out_msg_count;
 
-    std::vector<char, Alloc>    m_rd_buf;           /// buffer for incoming data
-    char*                       m_rd_ptr;
-    char*                       m_rd_end;
+  std::vector<char, Alloc>    m_rd_buf;           /// buffer for incoming data
+  char*                       m_rd_ptr;
+  char*                       m_rd_end;
 
-    std::deque<std::span<const std::byte>>
-                                m_out_msg_queue[2]; /// Queues of outgoing data
-                                                    /// First queue is used for cacheing messages
-                                                    /// while the second queue is used for 
-                                                    /// writing them to socket.
-    size_t                      m_available_queue;  /// Index of the queue used for cacheing
-    bool                        m_is_writing;
-    bool                        m_connection_aborted;
-    size_t                      m_read_need;        /// bytes the next read waits for
+  std::deque<std::span<const std::byte>>
+                m_out_msg_queue[2]; /// Queues of outgoing data
+                          /// First queue is used for cacheing messages
+                          /// while the second queue is used for 
+                          /// writing them to socket.
+  size_t                      m_available_queue;  /// Index of the queue used for cacheing
+  bool                        m_is_writing;
+  bool                        m_connection_aborted;
+  size_t                      m_read_need;        /// bytes the next read waits for
 
-    /// Construct a connection
-    connection(connection_type a_ct, ::eixx::transport::io_context& a_svc, 
-               Handler* a_h, const Alloc& a_alloc)
-        : m_io_context(a_svc), m_handler(a_h), m_type(a_ct)
-        , m_allocator(a_alloc)
-        , m_got_header(false), m_packet_size(s_header_size)
-        , m_in_msg_count(0), m_out_msg_count(0)
-        , m_rd_buf(16*1024), m_rd_ptr(&m_rd_buf[0]), m_rd_end(&m_rd_buf[0])
-        , m_available_queue(0)
-        , m_is_writing(false)
-        , m_connection_aborted(false)
-        , m_read_need(s_header_size)
-    {
-        if (unlikely(handler()->verbose() >= VERBOSE_TRACE)) {
-            std::stringstream s;
-            s << "Calling connection::connection(type=" << m_type << ')';
-            a_h->report_status(REPORT_INFO, s.str());
+  /// Construct a connection
+  connection(connection_type a_ct, ::eixx::transport::io_context& a_svc, 
+             Handler* a_h, const Alloc& a_alloc)
+    : m_io_context(a_svc), m_handler(a_h), m_type(a_ct)
+    , m_allocator(a_alloc)
+    , m_got_header(false), m_packet_size(s_header_size)
+    , m_in_msg_count(0), m_out_msg_count(0)
+    , m_rd_buf(16*1024), m_rd_ptr(&m_rd_buf[0]), m_rd_end(&m_rd_buf[0])
+    , m_available_queue(0)
+    , m_is_writing(false)
+    , m_connection_aborted(false)
+    , m_read_need(s_header_size)
+  {
+    if (unlikely(handler()->verbose() >= VERBOSE_TRACE)) {
+      std::stringstream s;
+      s << "Calling connection::connection(type=" << m_type << ')';
+      a_h->report_status(REPORT_INFO, s.str());
+    }
+  }
+
+  char* allocate(size_t a_sz)    {
+    char* p = m_allocator.allocate(a_sz+1);
+    *p++ = s_header_magic;
+    return p;
+  }
+
+  /// Swap available and writing queue indexes.
+  void   flip_queues()              { m_available_queue = writing_queue(); }
+  /// Index of the queue used for writing to socket
+  size_t writing_queue()      const { return (m_available_queue+1) & 1; }
+  /// Index of the queue used for cacheing data to be writen to socket.
+  size_t available_queue()    const { return m_available_queue; }
+
+  char*  rd_ptr()                 { return m_rd_ptr; }
+  size_t rd_length()              { return static_cast<uintptr_t>(m_rd_end - m_rd_ptr); }
+  size_t rd_capacity()            { return m_rd_buf.capacity() - rd_length(); }
+  /// Verboseness
+  verbose_type verbose()    const { return m_handler->verbose(); }
+
+  void do_write(std::span<const std::byte> a_buf) {
+    m_out_msg_queue[available_queue()].push_back(a_buf);
+    do_write_internal();
+  }
+
+  void do_write_internal() {
+    if (!m_is_writing && !m_out_msg_queue[available_queue()].empty()) {
+      std::deque<std::span<const std::byte>> buffers = m_out_msg_queue[available_queue()];
+      m_is_writing = true;
+      flip_queues(); // Work on the data accumulated in the available_queue.
+      if (unlikely(verbose() >= VERBOSE_WIRE)) {
+        for (const auto& l_b : buffers) {
+          std::stringstream s;
+          s << "  async_write " << l_b.size() << " bytes: "
+              << to_binary_string(reinterpret_cast<const char*>(l_b.data()),
+                                  l_b.size());
+          m_handler->report_status(REPORT_INFO, s.str());
         }
+      }
+      ::eixx::transport::spawn(m_io_context,
+        write_loop(this->shared_from_this(), std::move(buffers)));
+    }
+  }
+
+  void handle_write(const std::error_code& err);
+  void handle_read (const std::error_code& err, size_t bytes_transferred);
+
+  /// Reads from the socket until the connection stops. Each completed read
+  /// is passed to handle_read(), which sets the size of the next read.
+  ::eixx::transport::task<void> read_loop(std::shared_ptr<connection> a_self);
+
+  /// Writes one batch of buffers, then calls handle_write().
+  ::eixx::transport::task<void> write_loop(std::shared_ptr<connection> a_self,
+                                     std::deque<std::span<const std::byte>> a_buffers);
+
+  /// Stream I/O used by the read and write loops. Implemented by each
+  /// transport over its own adapter. Failures are thrown as
+  /// std::system_error.
+  virtual ::eixx::transport::task<std::size_t>
+  stream_read_at_least(std::span<std::byte> a_buf, std::size_t a_min) = 0;
+
+  virtual ::eixx::transport::task<std::size_t>
+  stream_write_all(std::deque<std::span<const std::byte>> a_bufs) = 0;
+
+  /// Decode distributed Erlang message.  The message must be fully
+  /// stored in \a mbuf.
+  /// Note: TICK message is represented by msg type = 0, in this case \a a_cntrl_msg
+  /// and \a a_msg are invalid.
+  /// @return Control Message
+  /// @throws err_decode_exception
+  int transport_msg_decode(const char *mbuf, size_t len, transport_msg<Alloc>& a_tm);
+
+  void process_message(const char* a_buf, size_t a_size);
+
+  /// Answer {UNLINK_ID, Id, From, To} with {UNLINK_ID_ACK, Id, To, From}.
+  void send_unlink_id_ack(const transport_msg<Alloc>& a_tm);
+
+  bool check_connected(const eterm<Alloc>* a_msg) {
+    if (likely(!m_connection_aborted))
+      return true;
+
+    ON_ERROR_CALLBACK(this, "Connection closed"
+                << (a_msg ? ", message dropped: " : "")
+                << (a_msg ? a_msg->to_string() : ""));
+    return false;
+  }
+
+  /// Write a message asynchronously to the socket.
+  /// @param <a_msg> is the eterm to be written.
+  void async_write(const eterm<Alloc>& a_msg) {
+    if (unlikely(!check_connected(&a_msg)))
+      return;
+    // Allocate storage for holding the packet
+    size_t sz  = a_msg.encode_size(s_header_size, true);
+    char* data = allocate(sz);
+    // Encode the packet to the allocated buffer.
+    a_msg.encode(data, sz, s_header_size, true);
+    assert(*(data - 1) == s_header_magic);
+
+    if (unlikely(verbose() >= VERBOSE_MESSAGE)) {
+      m_handler->report_status(REPORT_INFO, "client -> agent: " + a_msg.to_string());
+      if (unlikely(verbose() >= VERBOSE_WIRE))
+        m_handler->report_status(REPORT_INFO, "client -> agent: " + 
+          to_binary_string(data, sz));
     }
 
-    char* allocate(size_t a_sz)    {
-        char* p = m_allocator.allocate(a_sz+1);
-        *p++ = s_header_magic;
-        return p;
-    }
+    std::span<const std::byte> b(reinterpret_cast<const std::byte*>(data), sz);
+    auto pthis = this->shared_from_this();
+    ::eixx::transport::post(m_io_context, [pthis, b]() { pthis->do_write(b); });
+  }
 
-    /// Swap available and writing queue indexes.
-    void   flip_queues()              { m_available_queue = writing_queue(); }
-    /// Index of the queue used for writing to socket
-    size_t writing_queue()      const { return (m_available_queue+1) & 1; }
-    /// Index of the queue used for cacheing data to be writen to socket.
-    size_t available_queue()    const { return m_available_queue; }
+  /// Get connection type from string. If successful the string is 
+  /// modified to exclude the "...://" prefix.
+  /// @param <s> is a connection address (e.g. "tcp://node@host").
+  /// @return connection type derived from <tt>s</tt>.
+  /// @throws std::runtime_error
+  static connection_type parse_connection_type(std::string& s);
 
-    char*  rd_ptr()                 { return m_rd_ptr; }
-    size_t rd_length()              { return static_cast<uintptr_t>(m_rd_end - m_rd_ptr); }
-    size_t rd_capacity()            { return m_rd_buf.capacity() - rd_length(); }
-    /// Verboseness
-    verbose_type verbose()    const { return m_handler->verbose(); }
+  /// Establish connection to \a a_remote_nodename. The call is non-blocking -
+  /// it will immediately returned, and Handler's on_connect() or 
+  /// on_error() callback will be invoked on successful/failed connection
+  /// status.
+  /// @throws std::runtime_error
+  virtual void connect(uint32_t a_this_creation,
+                       atom     a_this_node,
+                       atom     a_remote_nodename,
+                       atom     a_cookie)
+  {
+    m_this_creation     = a_this_creation;
+    m_this_node         = a_this_node;
+    m_remote_nodename   = a_remote_nodename;
+    m_cookie            = a_cookie;
+  }
 
-    void do_write(std::span<const std::byte> a_buf) {
-        m_out_msg_queue[available_queue()].push_back(a_buf);
-        do_write_internal();
-    }
+  /// Set the socket to non-blocking mode and issue on_connect() callback.
+  ///
+  /// When implementing a server this method is to be called after 
+  /// accepting a new connection.  When implementing a client, call
+  /// connect() method instead, which invokes start() automatically. 
+  virtual void start() {
+    if (m_connection_aborted)
+      return;
 
-    void do_write_internal() {
-        if (!m_is_writing && !m_out_msg_queue[available_queue()].empty()) {
-            std::deque<std::span<const std::byte>> buffers = m_out_msg_queue[available_queue()];
-            m_is_writing = true;
-            flip_queues(); // Work on the data accumulated in the available_queue.
-            if (unlikely(verbose() >= VERBOSE_WIRE)) {
-                for (const auto& l_b : buffers) {
-                    std::stringstream s;
-                    s << "  async_write " << l_b.size() << " bytes: "
-                      << to_binary_string(reinterpret_cast<const char*>(l_b.data()),
-                                          l_b.size());
-                    m_handler->report_status(REPORT_INFO, s.str());
-                }
-            }
-            ::eixx::transport::spawn(m_io_context,
-                write_loop(this->shared_from_this(), std::move(buffers)));
-        }
-    }
+    if (handler()->verbose() >= VERBOSE_TRACE)
+      m_handler->report_status(REPORT_INFO, "Calling connection::start()");
 
-    void handle_write(const std::error_code& err);
-    void handle_read (const std::error_code& err, size_t bytes_transferred);
+    m_connection_aborted = false;
+    m_handler->on_connect(this);
 
-    /// Reads from the socket until the connection stops. Each completed read
-    /// is passed to handle_read(), which sets the size of the next read.
-    ::eixx::transport::task<void> read_loop(std::shared_ptr<connection> a_self);
-
-    /// Writes one batch of buffers, then calls handle_write().
-    ::eixx::transport::task<void> write_loop(std::shared_ptr<connection> a_self,
-                                       std::deque<std::span<const std::byte>> a_buffers);
-
-    /// Stream I/O used by the read and write loops. Implemented by each
-    /// transport over its own adapter. Failures are thrown as
-    /// std::system_error.
-    virtual ::eixx::transport::task<std::size_t>
-    stream_read_at_least(std::span<std::byte> a_buf, std::size_t a_min) = 0;
-
-    virtual ::eixx::transport::task<std::size_t>
-    stream_write_all(std::deque<std::span<const std::byte>> a_bufs) = 0;
-
-    /// Decode distributed Erlang message.  The message must be fully
-    /// stored in \a mbuf.
-    /// Note: TICK message is represented by msg type = 0, in this case \a a_cntrl_msg
-    /// and \a a_msg are invalid.
-    /// @return Control Message
-    /// @throws err_decode_exception
-    int transport_msg_decode(const char *mbuf, size_t len, transport_msg<Alloc>& a_tm);
-
-    void process_message(const char* a_buf, size_t a_size);
-
-    /// Answer {UNLINK_ID, Id, From, To} with {UNLINK_ID_ACK, Id, To, From}.
-    void send_unlink_id_ack(const transport_msg<Alloc>& a_tm);
-
-    bool check_connected(const eterm<Alloc>* a_msg) {
-        if (likely(!m_connection_aborted))
-            return true;
-
-        ON_ERROR_CALLBACK(this, "Connection closed"
-                                << (a_msg ? ", message dropped: " : "")
-                                << (a_msg ? a_msg->to_string() : ""));
-        return false;
-    }
-
-    /// Write a message asynchronously to the socket.
-    /// @param <a_msg> is the eterm to be written.
-    void async_write(const eterm<Alloc>& a_msg) {
-        if (unlikely(!check_connected(&a_msg)))
-            return;
-        // Allocate storage for holding the packet
-        size_t sz  = a_msg.encode_size(s_header_size, true);
-        char* data = allocate(sz);
-        // Encode the packet to the allocated buffer.
-        a_msg.encode(data, sz, s_header_size, true);
-        assert(*(data - 1) == s_header_magic);
-
-        if (unlikely(verbose() >= VERBOSE_MESSAGE)) {
-            m_handler->report_status(REPORT_INFO, "client -> agent: " + a_msg.to_string());
-            if (unlikely(verbose() >= VERBOSE_WIRE))
-                m_handler->report_status(REPORT_INFO, "client -> agent: " + 
-                    to_binary_string(data, sz));
-        }
-
-        std::span<const std::byte> b(reinterpret_cast<const std::byte*>(data), sz);
-        auto pthis = this->shared_from_this();
-        ::eixx::transport::post(m_io_context, [pthis, b]() { pthis->do_write(b); });
-    }
-
-    /// Get connection type from string. If successful the string is 
-    /// modified to exclude the "...://" prefix.
-    /// @param <s> is a connection address (e.g. "tcp://node@host").
-    /// @return connection type derived from <tt>s</tt>.
-    /// @throws std::runtime_error
-    static connection_type parse_connection_type(std::string& s);
-
-    /// Establish connection to \a a_remote_nodename. The call is non-blocking -
-    /// it will immediately returned, and Handler's on_connect() or 
-    /// on_error() callback will be invoked on successful/failed connection
-    /// status.
-    /// @throws std::runtime_error
-    virtual void connect(uint32_t a_this_creation,
-                         atom     a_this_node,
-                         atom     a_remote_nodename,
-                         atom     a_cookie)
-    {
-        m_this_creation     = a_this_creation;
-        m_this_node         = a_this_node;
-        m_remote_nodename   = a_remote_nodename;
-        m_cookie            = a_cookie;
-    }
-
-    /// Set the socket to non-blocking mode and issue on_connect() callback.
-    ///
-    /// When implementing a server this method is to be called after 
-    /// accepting a new connection.  When implementing a client, call
-    /// connect() method instead, which invokes start() automatically. 
-    virtual void start() {
-        if (m_connection_aborted)
-            return;
-
-        if (handler()->verbose() >= VERBOSE_TRACE)
-            m_handler->report_status(REPORT_INFO, "Calling connection::start()");
-
-        m_connection_aborted = false;
-        m_handler->on_connect(this);
-
-        m_read_need = s_header_size;
-        ::eixx::transport::spawn(m_io_context, read_loop(this->shared_from_this()));
-    }
+    m_read_need = s_header_size;
+    ::eixx::transport::spawn(m_io_context, read_loop(this->shared_from_this()));
+  }
 
 public:
-    using handler_type  = Handler;
-    using pointer       = std::shared_ptr<connection<Handler, Alloc>>;
+  using handler_type  = Handler;
+  using pointer       = std::shared_ptr<connection<Handler, Alloc>>;
 
-    /// Create a connection object given of specific type and connect to peer
-    /// endpoint given by \a a_addr.
-    /// @param a_svc is the service object.
-    /// @param a_h is the callback handler object.
-    /// @param a_node remote node name.
-    /// The string can contain a URL udentifier in the following formats:
-    /// \verbatim
-    /// Examples:  node@google.com
-    ///            abc@host
-    ///            tcp://node@host
-    ///            uds:///tmp/node_node  \endverbatim
-    /// \endverbatim
-    /// @param a_cookie security cookie.
-    static pointer create(
-        ::eixx::transport::io_context&    a_svc,
-        handler_type*               a_h,
-        uint32_t                    a_this_creation,
-        atom                        a_this_node,
-        atom                        a_node,
-        atom                        a_cookie,
-        const Alloc&                a_alloc = Alloc());
+  /// Create a connection object given of specific type and connect to peer
+  /// endpoint given by \a a_addr.
+  /// @param a_svc is the service object.
+  /// @param a_h is the callback handler object.
+  /// @param a_node remote node name.
+  /// The string can contain a URL udentifier in the following formats:
+  /// \verbatim
+  /// Examples:  node@google.com
+  ///            abc@host
+  ///            tcp://node@host
+  ///            uds:///tmp/node_node  \endverbatim
+  /// \endverbatim
+  /// @param a_cookie security cookie.
+  static pointer create(
+    ::eixx::transport::io_context&    a_svc,
+    handler_type*               a_h,
+    uint32_t                    a_this_creation,
+    atom                        a_this_node,
+    atom                        a_node,
+    atom                        a_cookie,
+    const Alloc&                a_alloc = Alloc());
 
-    virtual ~connection() {
-        if (handler()->verbose() >= VERBOSE_TRACE)
-            m_handler->report_status(REPORT_INFO, "Calling ~connection::connection()");
-    }
+  virtual ~connection() {
+    if (handler()->verbose() >= VERBOSE_TRACE)
+      m_handler->report_status(REPORT_INFO, "Calling ~connection::connection()");
+  }
 
-    /// Close connection channel orderly by user. 
-    ///
-    /// This method needs to be invoked by user when the socket needs
-    /// to be disconnected orderly.  <tt>std::errc::connection_aborted</tt>
-    /// error is reported in the on_disconnect() callback.
-    virtual void stop() {
-        std::error_code ec = std::make_error_code(std::errc::connection_aborted);
-        this->stop(ec);
-    }
+  /// Close connection channel orderly by user. 
+  ///
+  /// This method needs to be invoked by user when the socket needs
+  /// to be disconnected orderly.  <tt>std::errc::connection_aborted</tt>
+  /// error is reported in the on_disconnect() callback.
+  virtual void stop() {
+    std::error_code ec = std::make_error_code(std::errc::connection_aborted);
+    this->stop(ec);
+  }
 
-    /// Stop all asynchronous operations associated with the connection.
-    ///
-    /// This method needs to be invoked when there's a read/write error
-    /// on the socket.
-    /// @param e is the disconnect reason.
-    virtual void stop(const std::error_code& e) {
-        if (m_connection_aborted)
-            return;
+  /// Stop all asynchronous operations associated with the connection.
+  ///
+  /// This method needs to be invoked when there's a read/write error
+  /// on the socket.
+  /// @param e is the disconnect reason.
+  virtual void stop(const std::error_code& e) {
+    if (m_connection_aborted)
+      return;
 
-        if (handler()->verbose() >= VERBOSE_TRACE)
-            m_handler->report_status(REPORT_INFO, 
-                std::string("Calling ~connection::connection()") + e.message());
+    if (handler()->verbose() >= VERBOSE_TRACE)
+      m_handler->report_status(REPORT_INFO, 
+        std::string("Calling ~connection::connection()") + e.message());
 
-        m_connection_aborted = true;
-        m_handler->on_disconnect(this, e);
-        //delete this;
-    }
+    m_connection_aborted = true;
+    m_handler->on_disconnect(this, e);
+    //delete this;
+  }
 
-    virtual int native_socket() = 0;
-    virtual uint64_t remote_flags() const = 0;
+  virtual int native_socket() = 0;
+  virtual uint64_t remote_flags() const = 0;
 
-    /// Address of connected peer.
-    virtual std::string         peer_address()      const   { return ""; }
-    atom                        remote_nodename()   const   { return m_remote_nodename; }
-    atom                        local_nodename()    const   { return m_this_node; }
-    uint32_t                    local_creation()    const   { return m_this_creation; }
-    atom                        cookie()            const   { return m_cookie; }
-    Handler*                    handler()                   { return m_handler; }
-    ::eixx::transport::io_context&    io_context()                { return m_io_context; }
+  /// Address of connected peer.
+  virtual std::string         peer_address()      const   { return ""; }
+  atom                        remote_nodename()   const   { return m_remote_nodename; }
+  atom                        local_nodename()    const   { return m_this_node; }
+  uint32_t                    local_creation()    const   { return m_this_creation; }
+  atom                        cookie()            const   { return m_cookie; }
+  Handler*                    handler()                   { return m_handler; }
+  ::eixx::transport::io_context&    io_context()                { return m_io_context; }
 
-    /// Send a message \a a_msg to the remote node.
-    void send(const transport_msg<Alloc>& a_msg);
+  /// Send a message \a a_msg to the remote node.
+  void send(const transport_msg<Alloc>& a_msg);
 
-    void on_error(const std::string& s) {
-        m_handler->on_error(this,  s);
-    }
+  void on_error(const std::string& s) {
+    m_handler->on_error(this,  s);
+  }
 };
 
 //------------------------------------------------------------------------------

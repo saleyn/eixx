@@ -27,472 +27,472 @@ using namespace eixx;
 
 TEST_CASE("test_match1")
 {
-    allocator_t alloc;
+  allocator_t alloc;
 
-    // Populate the inner list with: [1,2]
-    list l(2, alloc);
-    l.push_back(1);
-    l.push_back(2);
-    l.close();
+  // Populate the inner list with: [1,2]
+  list l(2, alloc);
+  l.push_back(1);
+  l.push_back(2);
+  l.close();
 
-    // Create the outer list of terms: [test, 123, []]
-    eterm ol[] = { 
-        eterm(atom("test")),
-        eterm(123),
-        eterm(l)
-    };
+  // Create the outer list of terms: [test, 123, []]
+  eterm ol[] = { 
+    eterm(atom("test")),
+    eterm(123),
+    eterm(l)
+  };
 
-    {
-        // Create the tuple from list: {test, 123, [1,2]}
-        tuple tfl(ol);
-        eterm tup(tfl);
+  {
+    // Create the tuple from list: {test, 123, [1,2]}
+    tuple tfl(ol);
+    eterm tup(tfl);
 
-        list ll(2, alloc);
-        ll.push_back(eterm(1));
-        ll.push_back(eterm(var(LONG)));
-        ll.close();
+    list ll(2, alloc);
+    ll.push_back(eterm(1));
+    ll.push_back(eterm(var(LONG)));
+    ll.close();
 
-        // Add pattern = {test, _::int(), [1, _::int()]}
-        tuple ptup(3, alloc);
-        ptup.push_back(eterm(atom("test")));
-        ptup.push_back(var(LONG));
-        ptup.push_back(ll);
+    // Add pattern = {test, _::int(), [1, _::int()]}
+    tuple ptup(3, alloc);
+    ptup.push_back(eterm(atom("test")));
+    ptup.push_back(var(LONG));
+    ptup.push_back(ll);
 
-        eterm pattern(ptup);
-        // Perform pattern match on the tuple
-        bool res = tup.match(pattern);
-        REQUIRE(res);
+    eterm pattern(ptup);
+    // Perform pattern match on the tuple
+    bool res = tup.match(pattern);
+    REQUIRE(res);
 
-        varbind vb;
-        res = tup.match(pattern, &vb);
-        REQUIRE(res);
+    varbind vb;
+    res = tup.match(pattern, &vb);
+    REQUIRE(res);
 
-        REQUIRE((0u) == (vb.count()));
-    }
+    REQUIRE((0u) == (vb.count()));
+  }
 }
 
 namespace {
-    struct cb_t {
-        int match[10];
-        cb_t() { bzero(match, sizeof(match)); }
+  struct cb_t {
+    int match[10];
+    cb_t() { bzero(match, sizeof(match)); }
 
-        bool operator() (const eterm& /*a_pattern*/,
-                         const varbind& a_varbind,
-                         long a_opaque)
-        {
-            const eterm* n_var = a_varbind.find("N");
-            if (n_var && n_var->type() == LONG) {
-                long n = n_var->to_long();
-                switch (a_opaque) {
-                    case 1:
-                        match[0]++;
-                        REQUIRE((1) == (n));
-                        REQUIRE(a_varbind.find("A") != NULL);
-                        break;
-                    case 2:
-                        match[1]++;
-                        REQUIRE((2) == (n));
-                        REQUIRE(a_varbind.find("B") != NULL);
-                        break;
-                    case 3:
-                        match[2]++;
-                        REQUIRE((3) == (n));
-                        REQUIRE(a_varbind.find("Reason") != NULL);
-                        REQUIRE((ATOM) == (a_varbind.find("Reason")->type()));
-                        break;
-                    case 4:
-                        match[3]++;
-                        REQUIRE((4) == (n));
-                        REQUIRE(a_varbind.find("X") != NULL);
-                        REQUIRE((TUPLE) == (a_varbind.find("X")->type()));
-                        break;
-                    case 5:
-                        match[4]++;
-                        break;
-                    default:
-                        throw "Invalid opaque value!";
-                }
-            }
-            return true;
+    bool operator() (const eterm& /*a_pattern*/,
+                     const varbind& a_varbind,
+                     long a_opaque)
+    {
+      const eterm* n_var = a_varbind.find("N");
+      if (n_var && n_var->type() == LONG) {
+        long n = n_var->to_long();
+        switch (a_opaque) {
+          case 1:
+            match[0]++;
+            REQUIRE((1) == (n));
+            REQUIRE(a_varbind.find("A") != NULL);
+            break;
+          case 2:
+            match[1]++;
+            REQUIRE((2) == (n));
+            REQUIRE(a_varbind.find("B") != NULL);
+            break;
+          case 3:
+            match[2]++;
+            REQUIRE((3) == (n));
+            REQUIRE(a_varbind.find("Reason") != NULL);
+            REQUIRE((ATOM) == (a_varbind.find("Reason")->type()));
+            break;
+          case 4:
+            match[3]++;
+            REQUIRE((4) == (n));
+            REQUIRE(a_varbind.find("X") != NULL);
+            REQUIRE((TUPLE) == (a_varbind.find("X")->type()));
+            break;
+          case 5:
+            match[4]++;
+            break;
+          default:
+            throw "Invalid opaque value!";
         }
-    };
+      }
+      return true;
+    }
+  };
 }
 
 TEST_CASE("test_match2")
 {
-    allocator_t alloc;
+  allocator_t alloc;
 
-    eterm_pattern_matcher etm;
-    cb_t cb;
+  eterm_pattern_matcher etm;
+  cb_t cb;
 
-    // Add some patterns to check 
-    // Capital literals represent variable names that will be bound 
-    // if a match is successful. When some pattern match succeeds
-    // cb_t::operator() is called with the second parameter containing
-    // a varbind map of bound variables with their values.
-    // Each pattern contains a variable N that will be bound with
-    // the "pattern number" in each successful match.
-    etm.push_back(eterm::format("{test, N, A}"), 
-        std::bind(&cb_t::operator(), &cb,
-            std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 1);
-    etm.push_back(eterm::format("{ok, N, B, _}"),
-        std::bind(&cb_t::operator(), &cb,
-            std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 2);
-    etm.push_back(eterm::format("{error, N, Reason}"),
-        std::bind(&cb_t::operator(), &cb,
-            std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 3);
-    // Remember the reference to last pattern. We'll try to delete it later.
-    const eterm_pattern_action& action =
-        etm.push_back(eterm::format("{xxx, [_, _, {c, N}], \"abc\", X}"),
-            std::bind(&cb_t::operator(), &cb,
-                std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 4);
-    etm.push_back(eterm::format("{login, I::int()}"));
+  // Add some patterns to check 
+  // Capital literals represent variable names that will be bound 
+  // if a match is successful. When some pattern match succeeds
+  // cb_t::operator() is called with the second parameter containing
+  // a varbind map of bound variables with their values.
+  // Each pattern contains a variable N that will be bound with
+  // the "pattern number" in each successful match.
+  etm.push_back(eterm::format("{test, N, A}"), 
+    std::bind(&cb_t::operator(), &cb,
+      std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 1);
+  etm.push_back(eterm::format("{ok, N, B, _}"),
+    std::bind(&cb_t::operator(), &cb,
+      std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 2);
+  etm.push_back(eterm::format("{error, N, Reason}"),
+    std::bind(&cb_t::operator(), &cb,
+      std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 3);
+  // Remember the reference to last pattern. We'll try to delete it later.
+  const eterm_pattern_action& action =
+    etm.push_back(eterm::format("{xxx, [_, _, {c, N}], \"abc\", X}"),
+      std::bind(&cb_t::operator(), &cb,
+        std::placeholders::_1, std::placeholders::_2, std::placeholders::_3), 4);
+  etm.push_back(eterm::format("{login, I::int()}"));
 
-    // Make sure we registered 4 pattern above.
-    REQUIRE((5u) == (etm.size()));
+  // Make sure we registered 4 pattern above.
+  REQUIRE((5u) == (etm.size()));
 
-    static const eterm t0 = atom("test");
-    eterm f0 = eterm::format("test");
-    bool  m0 = t0.match(f0);
-    REQUIRE(m0);  // N = 1
+  static const eterm t0 = atom("test");
+  eterm f0 = eterm::format("test");
+  bool  m0 = t0.match(f0);
+  REQUIRE(m0);  // N = 1
 
-    // Match the following terms against registered patters.
-    auto f1 = eterm::format("{test, 1, 123}");
-    auto m1 = etm.match(f1);
-    REQUIRE(m1);  // N = 1
-    REQUIRE((1) == (etm.match(eterm::format("{test, 1, 234}"))));  // N = 1
+  // Match the following terms against registered patters.
+  auto f1 = eterm::format("{test, 1, 123}");
+  auto m1 = etm.match(f1);
+  REQUIRE(m1);  // N = 1
+  REQUIRE((1) == (etm.match(eterm::format("{test, 1, 234}"))));  // N = 1
 
-    REQUIRE((2) == (etm.match(eterm::format("{ok, 2, 3, 4}"))));   // N = 2
-    REQUIRE((0) == (etm.match(eterm::format("{ok, 2}"))));
+  REQUIRE((2) == (etm.match(eterm::format("{ok, 2, 3, 4}"))));   // N = 2
+  REQUIRE((0) == (etm.match(eterm::format("{ok, 2}"))));
 
-    REQUIRE((3) == (etm.match(eterm::format("{error, 3, not_found}")))); // N = 3
+  REQUIRE((3) == (etm.match(eterm::format("{error, 3, not_found}")))); // N = 3
 
-    REQUIRE((4) == (etm.match(
-        eterm::format("{xxx, [{a, 1}, {b, 2}, {c, 4}], \"abc\", {5,6,7}}")))); // N = 4
-    REQUIRE((0) == (etm.match(
-        eterm::format("{xxx, [1, 2, 3, {c, 4}], \"abc\", 5}"))));
-    REQUIRE((5) == (etm.match(eterm::format("{login, 1}"))));
+  REQUIRE((4) == (etm.match(
+    eterm::format("{xxx, [{a, 1}, {b, 2}, {c, 4}], \"abc\", {5,6,7}}")))); // N = 4
+  REQUIRE((0) == (etm.match(
+    eterm::format("{xxx, [1, 2, 3, {c, 4}], \"abc\", 5}"))));
+  REQUIRE((5) == (etm.match(eterm::format("{login, 1}"))));
 
-    // Verify number of successful matches for each pattern.
-    REQUIRE((2) == (cb.match[0]));
-    REQUIRE((1) == (cb.match[1]));
-    REQUIRE((1) == (cb.match[2]));
-    REQUIRE((1) == (cb.match[3]));
+  // Verify number of successful matches for each pattern.
+  REQUIRE((2) == (cb.match[0]));
+  REQUIRE((1) == (cb.match[1]));
+  REQUIRE((1) == (cb.match[2]));
+  REQUIRE((1) == (cb.match[3]));
 
-    // Test pattern deletion.
-    etm.erase(action);
-    // Make sure we registered 4 pattern above.
-    REQUIRE((4u) == (etm.size()));
+  // Test pattern deletion.
+  etm.erase(action);
+  // Make sure we registered 4 pattern above.
+  REQUIRE((4u) == (etm.size()));
 }
 
 TEST_CASE("test_match3")
 {
-    {
-        auto p = eterm::format("{ok, N, A}");
-        auto e = eterm::format("{ok, 1, 2}");
-        varbind b;
-        auto m = e.match(p, &b);
-        REQUIRE(m);
-    }
+  {
+    auto p = eterm::format("{ok, N, A}");
+    auto e = eterm::format("{ok, 1, 2}");
+    varbind b;
+    auto m = e.match(p, &b);
+    REQUIRE(m);
+  }
 
-    {
-        auto e = eterm::format("{snap, x12, []}");
-        auto p = eterm::format("{snap, N, L}");
-        varbind binding;
-        REQUIRE(p.match(e, &binding));
-        const eterm* n = binding.find("N");
-        const eterm* l = binding.find("L");
-        REQUIRE(n);
-        REQUIRE(l);
-        REQUIRE((ATOM) == (n->type()));
-        REQUIRE((LIST) == (l->type()));
-        REQUIRE((atom("x12")) == (n->to_atom()));
-        REQUIRE((list()) == (l->to_list()));
-    }
+  {
+    auto e = eterm::format("{snap, x12, []}");
+    auto p = eterm::format("{snap, N, L}");
+    varbind binding;
+    REQUIRE(p.match(e, &binding));
+    const eterm* n = binding.find("N");
+    const eterm* l = binding.find("L");
+    REQUIRE(n);
+    REQUIRE(l);
+    REQUIRE((ATOM) == (n->type()));
+    REQUIRE((LIST) == (l->type()));
+    REQUIRE((atom("x12")) == (n->to_atom()));
+    REQUIRE((list()) == (l->to_list()));
+  }
 
-    {
-        auto e = eterm::format("{1, 8#16, $a, 'Xbc', [{x, 2.0}]}");
-        auto p = eterm::format("{A::int(), B::int(), C::char(), Q::atom(), D::list()}");
-        varbind b;
-        bool m = e.match(p, &b);
-        REQUIRE(m);
-        auto va = b.find("A");
-        auto vb = b.find("B");
-        auto vc = b.find("C");
-        auto vd = b.find("D");
-        auto vq = b.find("Q");
-        REQUIRE(va);
-        REQUIRE(vb);
-        REQUIRE(vc);
-        REQUIRE(vd);
-        REQUIRE((LONG) == (va->type()));
-        REQUIRE((1) == (va->to_long()));
-        REQUIRE((LONG) == (vb->type()));
-        REQUIRE((14) == (vb->to_long()));
-        REQUIRE((LONG) == (vc->type()));
-        REQUIRE(('a') == (vc->to_long()));
-        REQUIRE((ATOM) == (vq->type()));
-        REQUIRE((atom("Xbc")) == (vq->to_atom()));
-        REQUIRE((LIST) == (vd->type()));
-        REQUIRE((1u) == (vd->to_list().length()));
-        m = eterm::format("[{x, 2.0}]").match(*vd);
-        REQUIRE(m);
-    }
+  {
+    auto e = eterm::format("{1, 8#16, $a, 'Xbc', [{x, 2.0}]}");
+    auto p = eterm::format("{A::int(), B::int(), C::char(), Q::atom(), D::list()}");
+    varbind b;
+    bool m = e.match(p, &b);
+    REQUIRE(m);
+    auto va = b.find("A");
+    auto vb = b.find("B");
+    auto vc = b.find("C");
+    auto vd = b.find("D");
+    auto vq = b.find("Q");
+    REQUIRE(va);
+    REQUIRE(vb);
+    REQUIRE(vc);
+    REQUIRE(vd);
+    REQUIRE((LONG) == (va->type()));
+    REQUIRE((1) == (va->to_long()));
+    REQUIRE((LONG) == (vb->type()));
+    REQUIRE((14) == (vb->to_long()));
+    REQUIRE((LONG) == (vc->type()));
+    REQUIRE(('a') == (vc->to_long()));
+    REQUIRE((ATOM) == (vq->type()));
+    REQUIRE((atom("Xbc")) == (vq->to_atom()));
+    REQUIRE((LIST) == (vd->type()));
+    REQUIRE((1u) == (vd->to_list().length()));
+    m = eterm::format("[{x, 2.0}]").match(*vd);
+    REQUIRE(m);
+  }
 
-    {
-        auto t   = eterm::format("[1,a,$b,\"xyz\",{1,10.0},[]]");
-        auto pat = eterm::format("[A,B,C,D,E,F]");
-        varbind p;
-        REQUIRE(pat.match(t, &p));
-        auto a = p.find("A");
-        auto b = p.find("B");
-        auto c = p.find("C");
-        auto f = p.find("F");
-        auto d = p.find("D");
-        auto e = p.find("E");
-        REQUIRE(a);
-        REQUIRE(b);
-        REQUIRE(c);
-        REQUIRE(d);
-        REQUIRE(e);
-        REQUIRE(f);
-        REQUIRE((eterm(1)) == (a->to_long()));
-        REQUIRE((atom("a")) == (b->to_atom()));
-        REQUIRE((eterm('b')) == (*c));
-        REQUIRE((string("xyz")) == (d->to_str()));
-        REQUIRE((eterm::format("{1,10.0}")) == (*e));
-        REQUIRE((list()) == (f->to_list()));
-    }
+  {
+    auto t   = eterm::format("[1,a,$b,\"xyz\",{1,10.0},[]]");
+    auto pat = eterm::format("[A,B,C,D,E,F]");
+    varbind p;
+    REQUIRE(pat.match(t, &p));
+    auto a = p.find("A");
+    auto b = p.find("B");
+    auto c = p.find("C");
+    auto f = p.find("F");
+    auto d = p.find("D");
+    auto e = p.find("E");
+    REQUIRE(a);
+    REQUIRE(b);
+    REQUIRE(c);
+    REQUIRE(d);
+    REQUIRE(e);
+    REQUIRE(f);
+    REQUIRE((eterm(1)) == (a->to_long()));
+    REQUIRE((atom("a")) == (b->to_atom()));
+    REQUIRE((eterm('b')) == (*c));
+    REQUIRE((string("xyz")) == (d->to_str()));
+    REQUIRE((eterm::format("{1,10.0}")) == (*e));
+    REQUIRE((list()) == (f->to_list()));
+  }
 }
 
 TEST_CASE("test_initializer_list")
 {
-    const atom am_abc("abc");
+  const atom am_abc("abc");
 
-    {
-        eterm t{1, 20.0, am_abc, "xxx"};
-        REQUIRE((TUPLE) == (t.type()));
-        REQUIRE((4u) == (t.to_tuple().size()));
-        REQUIRE((1) == (t.to_tuple()[0].to_long()));
-        REQUIRE((20.0) == (t.to_tuple()[1].to_double()));
-        REQUIRE((am_abc) == (t.to_tuple()[2].to_atom()));
-        REQUIRE((t.to_tuple()[3].to_str()) == ("xxx"));
+  {
+    eterm t{1, 20.0, am_abc, "xxx"};
+    REQUIRE((TUPLE) == (t.type()));
+    REQUIRE((4u) == (t.to_tuple().size()));
+    REQUIRE((1) == (t.to_tuple()[0].to_long()));
+    REQUIRE((20.0) == (t.to_tuple()[1].to_double()));
+    REQUIRE((am_abc) == (t.to_tuple()[2].to_atom()));
+    REQUIRE((t.to_tuple()[3].to_str()) == ("xxx"));
 
-        t = {eterm(1), eterm(20.0), eterm(atom("abc")), eterm("xxx")};
-        REQUIRE((TUPLE) == (t.type()));
-        REQUIRE((4u) == (t.to_tuple().size()));
-        REQUIRE((1) == (t.to_tuple()[0].to_long()));
-        REQUIRE((20.0) == (t.to_tuple()[1].to_double()));
-        REQUIRE((am_abc) == (t.to_tuple()[2].to_atom()));
-        REQUIRE((t.to_tuple()[3].to_str()) == ("xxx"));
+    t = {eterm(1), eterm(20.0), eterm(atom("abc")), eterm("xxx")};
+    REQUIRE((TUPLE) == (t.type()));
+    REQUIRE((4u) == (t.to_tuple().size()));
+    REQUIRE((1) == (t.to_tuple()[0].to_long()));
+    REQUIRE((20.0) == (t.to_tuple()[1].to_double()));
+    REQUIRE((am_abc) == (t.to_tuple()[2].to_atom()));
+    REQUIRE((t.to_tuple()[3].to_str()) == ("xxx"));
 
-        t = {1, 20.0, am_abc, "xxx", {12, am_abc}};
-        REQUIRE((TUPLE) == (t.type()));
-        REQUIRE((5u) == (t.to_tuple().size()));
-        REQUIRE((1) == (t.to_tuple()[0].to_long()));
-        REQUIRE((20.0) == (t.to_tuple()[1].to_double()));
-        REQUIRE((am_abc) == (t.to_tuple()[2].to_atom()));
-        REQUIRE((2u) == (t.to_tuple()[4].to_tuple().size()));
-        REQUIRE((12) == (t.to_tuple()[4].to_tuple()[0].to_long()));
-        REQUIRE((am_abc) == (t.to_tuple()[4].to_tuple()[1].to_atom()));
-    }
+    t = {1, 20.0, am_abc, "xxx", {12, am_abc}};
+    REQUIRE((TUPLE) == (t.type()));
+    REQUIRE((5u) == (t.to_tuple().size()));
+    REQUIRE((1) == (t.to_tuple()[0].to_long()));
+    REQUIRE((20.0) == (t.to_tuple()[1].to_double()));
+    REQUIRE((am_abc) == (t.to_tuple()[2].to_atom()));
+    REQUIRE((2u) == (t.to_tuple()[4].to_tuple().size()));
+    REQUIRE((12) == (t.to_tuple()[4].to_tuple()[0].to_long()));
+    REQUIRE((am_abc) == (t.to_tuple()[4].to_tuple()[1].to_atom()));
+  }
 
-    {
-        eterm t = list{1, 20.0, am_abc, "xxx"};
-        REQUIRE((LIST) == (t.type()));
-        REQUIRE((4u) == (t.to_list().length()));
-        auto it = t.to_list().begin();
-        REQUIRE((1) == (it->to_long()));
-        REQUIRE((20.0) == ((++it)->to_double()));
-        REQUIRE((am_abc) == ((++it)->to_atom()));
-        REQUIRE(((++it)->to_str()) == ("xxx"));
+  {
+    eterm t = list{1, 20.0, am_abc, "xxx"};
+    REQUIRE((LIST) == (t.type()));
+    REQUIRE((4u) == (t.to_list().length()));
+    auto it = t.to_list().begin();
+    REQUIRE((1) == (it->to_long()));
+    REQUIRE((20.0) == ((++it)->to_double()));
+    REQUIRE((am_abc) == ((++it)->to_atom()));
+    REQUIRE(((++it)->to_str()) == ("xxx"));
 
-        t = list{eterm(1), eterm(20.0), eterm(atom("abc")), eterm("xxx")};
-        it = t.to_list().begin();
-        REQUIRE((LIST) == (t.type()));
-        REQUIRE((4u) == (t.to_list().length()));
-        REQUIRE((1) == (it->to_long()));
-        REQUIRE((20.0) == ((++it)->to_double()));
-        REQUIRE((am_abc) == ((++it)->to_atom()));
-        REQUIRE(((++it)->to_str()) == ("xxx"));
+    t = list{eterm(1), eterm(20.0), eterm(atom("abc")), eterm("xxx")};
+    it = t.to_list().begin();
+    REQUIRE((LIST) == (t.type()));
+    REQUIRE((4u) == (t.to_list().length()));
+    REQUIRE((1) == (it->to_long()));
+    REQUIRE((20.0) == ((++it)->to_double()));
+    REQUIRE((am_abc) == ((++it)->to_atom()));
+    REQUIRE(((++it)->to_str()) == ("xxx"));
 
-        t = list{1, 20.0, am_abc, "xxx", {12, am_abc}, list{3,4}};
-        it = t.to_list().begin();
-        REQUIRE((LIST) == (t.type()));
-        REQUIRE((6u) == (t.to_list().length()));
-        REQUIRE((1) == (it->to_long()));
-        REQUIRE((20.0) == ((++it)->to_double()));
-        REQUIRE((am_abc) == ((++it)->to_atom()));
-        REQUIRE(((++it)->to_str()) == ("xxx"));
-        REQUIRE((TUPLE) == ((++it)->type()));
-        auto tt = it->to_tuple();
-        REQUIRE((2u) == (tt.size()));
-        REQUIRE((12) == (tt[0].to_long()));
-        REQUIRE((am_abc) == (tt[1].to_atom()));
-        REQUIRE((LIST) == ((++it)->type()));
-        auto l = it->to_list().begin();
-        REQUIRE((2u) == (it->to_list().length()));
-        REQUIRE((3) == ((l++)->to_long()));
-        REQUIRE((4) == ((l++)->to_long()));
-    }
+    t = list{1, 20.0, am_abc, "xxx", {12, am_abc}, list{3,4}};
+    it = t.to_list().begin();
+    REQUIRE((LIST) == (t.type()));
+    REQUIRE((6u) == (t.to_list().length()));
+    REQUIRE((1) == (it->to_long()));
+    REQUIRE((20.0) == ((++it)->to_double()));
+    REQUIRE((am_abc) == ((++it)->to_atom()));
+    REQUIRE(((++it)->to_str()) == ("xxx"));
+    REQUIRE((TUPLE) == ((++it)->type()));
+    auto tt = it->to_tuple();
+    REQUIRE((2u) == (tt.size()));
+    REQUIRE((12) == (tt[0].to_long()));
+    REQUIRE((am_abc) == (tt[1].to_atom()));
+    REQUIRE((LIST) == ((++it)->type()));
+    auto l = it->to_list().begin();
+    REQUIRE((2u) == (it->to_list().length()));
+    REQUIRE((3) == ((l++)->to_long()));
+    REQUIRE((4) == ((l++)->to_long()));
+  }
 }
 
 static void run(int n)
 {
-    static const int iterations = ::getenv("ITERATIONS") ? atoi(::getenv("ITERATIONS")) : 1;
-    static cb_t cb;
-    static allocator_t alloc;
-    static eterm_pattern_matcher::init_struct list[] = {
-        { eterm::format(alloc, "{ok, N, A}"),     1 },
-        { eterm::format(alloc, "{error, N, B}"),  2 },
-        { eterm(atom("some_atom")),               3 },
-        { eterm(12345),                           4 }
-    };
+  static const int iterations = ::getenv("ITERATIONS") ? atoi(::getenv("ITERATIONS")) : 1;
+  static cb_t cb;
+  static allocator_t alloc;
+  static eterm_pattern_matcher::init_struct list[] = {
+    { eterm::format(alloc, "{ok, N, A}"),     1 },
+    { eterm::format(alloc, "{error, N, B}"),  2 },
+    { eterm(atom("some_atom")),               3 },
+    { eterm(12345),                           4 }
+  };
 
-    static eterm_pattern_matcher sp(list, std::ref(cb), alloc);
+  static eterm_pattern_matcher sp(list, std::ref(cb), alloc);
 
-    REQUIRE((n == 1 ? 4u : 3u) == (sp.size()));
+  REQUIRE((n == 1 ? 4u : 3u) == (sp.size()));
 
-    for(int i=0; i < iterations; i++) {
-        REQUIRE(!sp.match(eterm::format(alloc, "{ok, 1, 3, 4}")));
-        auto f1 = eterm::format(alloc, "{ok, 1, 2}");
-        auto m1 = sp.match(f1);
-        REQUIRE(((n == 1)) == (m1));   // N = 1
+  for(int i=0; i < iterations; i++) {
+    REQUIRE(!sp.match(eterm::format(alloc, "{ok, 1, 3, 4}")));
+    auto f1 = eterm::format(alloc, "{ok, 1, 2}");
+    auto m1 = sp.match(f1);
+    REQUIRE(((n == 1)) == (m1));   // N = 1
 
-        REQUIRE(sp.match(eterm::format(alloc, "{error, 2, not_found}"))); // N = 2
-        REQUIRE(!sp.match(eterm::format(alloc, "{test, 3}")));
-    }
+    REQUIRE(sp.match(eterm::format(alloc, "{error, 2, not_found}"))); // N = 2
+    REQUIRE(!sp.match(eterm::format(alloc, "{test, 3}")));
+  }
 
-    // Verify number of successful matches for each pattern.
-    REQUIRE((iterations) == (cb.match[0]));
-    REQUIRE((n*iterations) == (cb.match[1]));
+  // Verify number of successful matches for each pattern.
+  REQUIRE((iterations) == (cb.match[0]));
+  REQUIRE((n*iterations) == (cb.match[1]));
 
-    if (n == 1) {
-        sp.erase(sp.front());
-        REQUIRE((3u) == (sp.size()));   // N = 1
-    }
+  if (n == 1) {
+    sp.erase(sp.front());
+    REQUIRE((3u) == (sp.size()));   // N = 1
+  }
 }
 
 TEST_CASE("test_match_static")
 {
-    run(1);
-    run(2);
-    run(3);
+  run(1);
+  run(2);
+  run(3);
 }
 
 TEST_CASE("test_subst")
 {
-    eterm p = eterm::format("{perc, ID, List}");
-    varbind binding;
-    binding.bind("ID", eterm(123));
-    list t(4);
-    t.push_back(eterm(4));
-    t.push_back(eterm(2.0));
-    t.push_back(eterm(string("test")));
-    t.push_back(eterm(atom("abcd")));
-    t.close();
-    binding.bind("List", eterm(t));
+  eterm p = eterm::format("{perc, ID, List}");
+  varbind binding;
+  binding.bind("ID", eterm(123));
+  list t(4);
+  t.push_back(eterm(4));
+  t.push_back(eterm(2.0));
+  t.push_back(eterm(string("test")));
+  t.push_back(eterm(atom("abcd")));
+  t.close();
+  binding.bind("List", eterm(t));
 
-    eterm p1;
-    REQUIRE(p.subst(p1, &binding));
-    REQUIRE(("{perc,123,[4,2.0,\"test\",abcd]}") == (p1.to_string()));
+  eterm p1;
+  REQUIRE(p.subst(p1, &binding));
+  REQUIRE(("{perc,123,[4,2.0,\"test\",abcd]}") == (p1.to_string()));
 }
 
 TEST_CASE("test_match_list")
 {
-    const eterm data = eterm::format("{add_symbols, ['QQQQ', 'IBM']}");
-    static eterm s_set_status  = eterm::format("{set_status,  I}");
-    static eterm s_add_symbols = eterm::format("{add_symbols, S}");
+  const eterm data = eterm::format("{add_symbols, ['QQQQ', 'IBM']}");
+  static eterm s_set_status  = eterm::format("{set_status,  I}");
+  static eterm s_add_symbols = eterm::format("{add_symbols, S}");
 
-    eixx::varbind l_binding;
+  eixx::varbind l_binding;
 
-    REQUIRE(s_set_status.match(data, &l_binding) == false);
-    bool b = s_add_symbols.match(data, &l_binding);
-    REQUIRE(b);
+  REQUIRE(s_set_status.match(data, &l_binding) == false);
+  bool b = s_add_symbols.match(data, &l_binding);
+  REQUIRE(b);
 }
 
 TEST_CASE("test_match_list_tail")
 {
-    do { if (!(false)) { WARN("SKIPPING test_match_list_tail - needs extension to list matching!"); } } while (false);
-    REQUIRE(true); // don't print the warning
-    return;
+  do { if (!(false)) { WARN("SKIPPING test_match_list_tail - needs extension to list matching!"); } } while (false);
+  REQUIRE(true); // don't print the warning
+  return;
 
-    static const atom A("A");
-    static const atom O("O");
-    static const atom T("T");
+  static const atom A("A");
+  static const atom O("O");
+  static const atom T("T");
 
-    eterm pattern = eterm::format("[{A, O} | T]");
-    eterm term    = eterm::format("[{a, 1}, {b, ok}, {c, 2.0}]");
+  eterm pattern = eterm::format("[{A, O} | T]");
+  eterm term    = eterm::format("[{a, 1}, {b, ok}, {c, 2.0}]");
 
-    varbind vars;
-    // Match [{a, 1} | T]
-    REQUIRE(pattern.match(term, &vars));
-    const eterm* name  = vars.find(A);
-    const eterm* value = vars.find(O);
-    const eterm* tail  = vars.find(T);
+  varbind vars;
+  // Match [{a, 1} | T]
+  REQUIRE(pattern.match(term, &vars));
+  const eterm* name  = vars.find(A);
+  const eterm* value = vars.find(O);
+  const eterm* tail  = vars.find(T);
 
-    REQUIRE(name  != NULL);
-    REQUIRE(value != NULL);
-    REQUIRE(tail  != NULL);
+  REQUIRE(name  != NULL);
+  REQUIRE(value != NULL);
+  REQUIRE(tail  != NULL);
 
-    REQUIRE((ATOM) == (name->type()));
-    REQUIRE((name->to_string()) == ("a"));
-    REQUIRE((LONG) == (value->type()));
-    REQUIRE((LIST) == (tail->type()));
+  REQUIRE((ATOM) == (name->type()));
+  REQUIRE((name->to_string()) == ("a"));
+  REQUIRE((LONG) == (value->type()));
+  REQUIRE((LIST) == (tail->type()));
 
-    // Match [{b, ok} | T]
-    vars.clear();
-    REQUIRE(term.match(*tail, &vars));
-    name  = vars.find(A);
-    value = vars.find(O);
-    tail  = vars.find(T);
+  // Match [{b, ok} | T]
+  vars.clear();
+  REQUIRE(term.match(*tail, &vars));
+  name  = vars.find(A);
+  value = vars.find(O);
+  tail  = vars.find(T);
 
-    REQUIRE(name  != NULL);
-    REQUIRE(value != NULL);
-    REQUIRE(tail  != NULL);
+  REQUIRE(name  != NULL);
+  REQUIRE(value != NULL);
+  REQUIRE(tail  != NULL);
 
-    REQUIRE((ATOM) == (name->type()));
-    REQUIRE((name->to_string()) == ("b"));
-    REQUIRE((ATOM) == (value->type()));
-    REQUIRE((LIST) == (tail->type()));
+  REQUIRE((ATOM) == (name->type()));
+  REQUIRE((name->to_string()) == ("b"));
+  REQUIRE((ATOM) == (value->type()));
+  REQUIRE((LIST) == (tail->type()));
 
-    // Match [{c, 2.0} | T]
-    vars.clear();
-    REQUIRE(term.match(*tail, &vars));
-    name  = vars.find(A);
-    value = vars.find(O);
-    tail  = vars.find(T);
+  // Match [{c, 2.0} | T]
+  vars.clear();
+  REQUIRE(term.match(*tail, &vars));
+  name  = vars.find(A);
+  value = vars.find(O);
+  tail  = vars.find(T);
 
-    REQUIRE(name  != NULL);
-    REQUIRE(value != NULL);
-    REQUIRE(tail  != NULL);
+  REQUIRE(name  != NULL);
+  REQUIRE(value != NULL);
+  REQUIRE(tail  != NULL);
 
-    REQUIRE((ATOM) == (name->type()));
-    REQUIRE((name->to_string()) == ("c"));
-    REQUIRE((DOUBLE) == (value->type()));
-    REQUIRE((LIST) == (tail->type()));
+  REQUIRE((ATOM) == (name->type()));
+  REQUIRE((name->to_string()) == ("c"));
+  REQUIRE((DOUBLE) == (value->type()));
+  REQUIRE((LIST) == (tail->type()));
 }
 
 TEST_CASE("test_eterm_var_match")
 {
-    REQUIRE(eterm(1)              .match(eterm::format("B")));
-    REQUIRE(eterm(10)             .match(eterm::format("B::int()")));
-    REQUIRE(eterm('c')            .match(eterm::format("B::int()")));
-    REQUIRE(eterm('c')            .match(eterm::format("B::byte()")));
-    REQUIRE(eterm('c')            .match(eterm::format("B::char()")));
-    REQUIRE(eterm("abc")          .match(eterm::format("B")));
-    REQUIRE(eterm("abc")          .match(eterm::format("B::string()")));
-    REQUIRE(eterm(atom("abc"))    .match(eterm::format("B")));
-    REQUIRE(eterm(atom("abc"))    .match(eterm::format("B::atom()")));
-    REQUIRE(eterm(10.123)         .match(eterm::format("B::float()")));
-    REQUIRE(eterm(10.123)         .match(eterm::format("B::double()")));
-    REQUIRE(eterm(binary{1,2,3})  .match(eterm::format("B::binary()")));
-    REQUIRE(eterm(true)           .match(eterm::format("B::boolean()")));
-    REQUIRE(eterm(false)          .match(eterm::format("B::bool()")));
-    REQUIRE(eterm(list{1,2.0,"a"}).match(eterm::format("B::list()")));
-    REQUIRE(eterm({1,2.0,"a"})    .match(eterm::format("B::tuple()")));
-    REQUIRE(eterm(epid())         .match(eterm::format("B::pid()")));
-    REQUIRE(eterm(port())         .match(eterm::format("B::port()")));
-    REQUIRE(eterm(ref())          .match(eterm::format("B::ref()")));
-    REQUIRE(eterm(ref())          .match(eterm::format("B::reference()")));
+  REQUIRE(eterm(1)              .match(eterm::format("B")));
+  REQUIRE(eterm(10)             .match(eterm::format("B::int()")));
+  REQUIRE(eterm('c')            .match(eterm::format("B::int()")));
+  REQUIRE(eterm('c')            .match(eterm::format("B::byte()")));
+  REQUIRE(eterm('c')            .match(eterm::format("B::char()")));
+  REQUIRE(eterm("abc")          .match(eterm::format("B")));
+  REQUIRE(eterm("abc")          .match(eterm::format("B::string()")));
+  REQUIRE(eterm(atom("abc"))    .match(eterm::format("B")));
+  REQUIRE(eterm(atom("abc"))    .match(eterm::format("B::atom()")));
+  REQUIRE(eterm(10.123)         .match(eterm::format("B::float()")));
+  REQUIRE(eterm(10.123)         .match(eterm::format("B::double()")));
+  REQUIRE(eterm(binary{1,2,3})  .match(eterm::format("B::binary()")));
+  REQUIRE(eterm(true)           .match(eterm::format("B::boolean()")));
+  REQUIRE(eterm(false)          .match(eterm::format("B::bool()")));
+  REQUIRE(eterm(list{1,2.0,"a"}).match(eterm::format("B::list()")));
+  REQUIRE(eterm({1,2.0,"a"})    .match(eterm::format("B::tuple()")));
+  REQUIRE(eterm(epid())         .match(eterm::format("B::pid()")));
+  REQUIRE(eterm(port())         .match(eterm::format("B::port()")));
+  REQUIRE(eterm(ref())          .match(eterm::format("B::ref()")));
+  REQUIRE(eterm(ref())          .match(eterm::format("B::reference()")));
 }

@@ -85,9 +85,9 @@ private:
   static std::pmr::memory_resource& resource()
   {
     if constexpr (Sync)
-      return detail::sync_pool_resource();
+    return detail::sync_pool_resource();
     else
-      return detail::unsync_pool_resource();
+    return detail::unsync_pool_resource();
   }
 };
 

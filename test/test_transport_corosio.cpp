@@ -65,7 +65,7 @@ void run_exchange(corosio::io_context& a_ctx, Acceptor& a_acc,
           std::span<const std::byte>(l_sbuf.data(), l_n),
           [&](std::error_code, std::size_t) {
             if (a_received.size() < a_msg.size())
-              l_server_read();
+            l_server_read();
           });
       });
   };
@@ -79,14 +79,14 @@ void run_exchange(corosio::io_context& a_ctx, Acceptor& a_acc,
         }
         a_echoed.append(reinterpret_cast<const char*>(l_cbuf.data()), l_n);
         if (a_echoed.size() < a_msg.size())
-          l_client_read();
+        l_client_read();
       });
   };
 
   a_acc.async_accept([&](std::error_code l_ec) {
     l_accept_ec = l_ec;
     if (l_ec)
-      return;
+    return;
     l_server = std::make_shared<Stream>(a_acc.take_accepted());
     l_server_read();
   });
@@ -94,7 +94,7 @@ void run_exchange(corosio::io_context& a_ctx, Acceptor& a_acc,
   l_client->async_connect(a_ep, [&](std::error_code l_ec) {
     l_connect_ec = l_ec;
     if (l_ec)
-      return;
+    return;
     l_client->async_write_some(
       std::span<const std::byte>(
         reinterpret_cast<const std::byte*>(a_msg.data()), a_msg.size()),
@@ -104,16 +104,16 @@ void run_exchange(corosio::io_context& a_ctx, Acceptor& a_acc,
   a_ctx.run();
 
   if (l_accept_ec)
-    a_err = l_accept_ec;
+  a_err = l_accept_ec;
   if (l_connect_ec)
-    a_err = l_connect_ec;
+  a_err = l_connect_ec;
 }
 
 std::string make_msg()
 {
   std::string l_msg;
   for (std::size_t i = 0; i < 64; ++i)
-    l_msg.push_back(static_cast<char>('a' + (i % 26)));
+  l_msg.push_back(static_cast<char>('a' + (i % 26)));
   return l_msg;
 }
 
@@ -145,8 +145,8 @@ TEST_CASE("test_corosio_uds_exchange")
 {
   // Short path: sun_path is limited to about 108 bytes.
   const std::filesystem::path l_path =
-    std::filesystem::temp_directory_path() /
-    ("eixx-corosio-" + std::to_string(::getpid()) + ".sock");
+  std::filesystem::temp_directory_path() /
+  ("eixx-corosio-" + std::to_string(::getpid()) + ".sock");
   std::filesystem::remove(l_path);
 
   corosio::io_context ctx;

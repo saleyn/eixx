@@ -42,137 +42,137 @@ limitations under the License.
 namespace eixx {
 namespace util {
 
-    namespace eid = eixx::detail;
-    using eid::lock_guard;
+  namespace eid = eixx::detail;
+  using eid::lock_guard;
 
-    inline size_t utf8_length(const std::string& str) {
-        size_t count = 0;
-        const char* s = str.c_str();
-        while (*s) count += (*s++ & 0xc0) != 0x80;
-        return count;
+  inline size_t utf8_length(const std::string& str) {
+    size_t count = 0;
+    const char* s = str.c_str();
+    while (*s) count += (*s++ & 0xc0) != 0x80;
+    return count;
+  }
+
+  /// Non-garbage collected hash table for atoms. It stores strings
+  /// as atoms so that atoms can be quickly compared to with O(1)
+  /// complexity.  The instance of this table is statically maintained
+  /// and its content is never cleared.  The table contains a unique
+  /// list of strings represented as atoms added throughout the lifetime
+  /// of the application.
+  template
+  <
+    typename String  = std::string,
+    typename Vector  = std::vector<String>,
+    typename HashMap = char_int_hash_map,
+    typename Mutex   = eid::mutex
+  >
+  class basic_atom_table : private detail::hsieh_hash_fun {
+    static constexpr size_t s_default_max_atoms = 1024*1024;
+
+    size_t find_value(size_t bucket, const char* a_atom) {
+      typename HashMap::const_local_iterator
+        lit = m_index.begin(bucket), lend = m_index.end(bucket);
+      while(lit != lend && strcmp(a_atom, lit->first) != 0) ++lit;
+      return lit == lend ? 0 : lit->second;
+    }
+  public:
+    /// Returns the default atom table maximum size. The value can be
+    /// changed by setting the EI_ATOM_TABLE_SIZE environment variable. 
+    static size_t default_size() {
+      // See: https://erlang.org/doc/efficiency_guide/advanced.html#atoms
+      const char* p = getenv("EI_ATOM_TABLE_SIZE");
+      size_t n = 0;
+      if (p) {
+        std::stringstream ss(p);
+        ss >> n;
+      }
+      // Reserve capacity up to UINT32_MAX
+      if (n > UINT32_MAX) n = UINT32_MAX;
+      return n > 0 ? n : s_default_max_atoms;
     }
 
-    /// Non-garbage collected hash table for atoms. It stores strings
-    /// as atoms so that atoms can be quickly compared to with O(1)
-    /// complexity.  The instance of this table is statically maintained
-    /// and its content is never cleared.  The table contains a unique
-    /// list of strings represented as atoms added throughout the lifetime
-    /// of the application.
-    template
-    <
-        typename String  = std::string,
-        typename Vector  = std::vector<String>,
-        typename HashMap = char_int_hash_map,
-        typename Mutex   = eid::mutex
-    >
-    class basic_atom_table : private detail::hsieh_hash_fun {
-        static constexpr size_t s_default_max_atoms = 1024*1024;
+    /// Returns the maximum number of atoms that can be stored in the atom table.
+    size_t capacity()  const { return m_atoms.capacity(); }
 
-        size_t find_value(size_t bucket, const char* a_atom) {
-            typename HashMap::const_local_iterator
-                lit = m_index.begin(bucket), lend = m_index.end(bucket);
-            while(lit != lend && strcmp(a_atom, lit->first) != 0) ++lit;
-            return lit == lend ? 0 : lit->second;
-        }
-    public:
-        /// Returns the default atom table maximum size. The value can be
-        /// changed by setting the EI_ATOM_TABLE_SIZE environment variable. 
-        static size_t default_size() {
-            // See: https://erlang.org/doc/efficiency_guide/advanced.html#atoms
-            const char* p = getenv("EI_ATOM_TABLE_SIZE");
-            size_t n = 0;
-            if (p) {
-                std::stringstream ss(p);
-                ss >> n;
-            }
-            // Reserve capacity up to UINT32_MAX
-            if (n > UINT32_MAX) n = UINT32_MAX;
-            return n > 0 ? n : s_default_max_atoms;
-        }
+    /// Returns the current number of atoms stored in the atom table.
+    size_t allocated() const { return m_atoms.size();     }
 
-        /// Returns the maximum number of atoms that can be stored in the atom table.
-        size_t capacity()  const { return m_atoms.capacity(); }
+    explicit basic_atom_table(size_t a_max_atoms = default_size())
+      : m_index(a_max_atoms) {
+      m_atoms.reserve(a_max_atoms);
+      m_atoms.push_back(""); // The 0-th element is an empty atom ("").
+      m_index[""] = 0;
+    }
 
-        /// Returns the current number of atoms stored in the atom table.
-        size_t allocated() const { return m_atoms.size();     }
+    ~basic_atom_table() {
+      lock_guard<Mutex> guard(m_lock);
+      m_atoms.clear();
+      m_index.clear();
+    }
 
-        explicit basic_atom_table(size_t a_max_atoms = default_size())
-            : m_index(a_max_atoms) {
-            m_atoms.reserve(a_max_atoms);
-            m_atoms.push_back(""); // The 0-th element is an empty atom ("").
-            m_index[""] = 0;
-        }
+    /// Lookup an atom in the atom table by index.
+    const String& get(size_t n) const { return (*this)[n]; }
 
-        ~basic_atom_table() {
-            lock_guard<Mutex> guard(m_lock);
-            m_atoms.clear();
-            m_index.clear();
-        }
+    /// Lookup an atom in the atom table by index.
+    const String& operator[] (size_t n) const {
+      assert((size_t)n < m_atoms.size());
+      return m_atoms[n];
+    }
 
-        /// Lookup an atom in the atom table by index.
-        const String& get(size_t n) const { return (*this)[n]; }
+    /// Try to lookup an atom in the atom table
+    /// @return -1 if the atom by name is not found, -2 if the atom is invalid,
+    ///         or a value >= 0, if an existing atom is found.
+    std::pair<bool, size_t> try_lookup(const char* a_name, size_t n) { return try_lookup(String(a_name, n)); }
+    std::pair<bool, size_t> try_lookup(const char* a_name)           { return try_lookup(String(a_name)); }
+    std::pair<bool, size_t> try_lookup(const String& a_name)
+    {
+      if (a_name.size() == 0)
+        return {true, 0};
+      if (a_name.size() > MAXATOMLEN_UTF8 || utf8_length(a_name) > MAXATOMLEN)
+        return {false, 2};
+      size_t bucket = m_index.bucket(a_name.c_str());
+      size_t n      = find_value(bucket, a_name.c_str());
+      if (n > 0)
+        return {true, n};
+      else
+        return {false, 1};
+    }
 
-        /// Lookup an atom in the atom table by index.
-        const String& operator[] (size_t n) const {
-            assert((size_t)n < m_atoms.size());
-            return m_atoms[n];
-        }
+    /// Lookup an atom in the atom table by name. If the atom is not
+    /// present in the atom table - add it.  Return the index of the 
+    /// atom in the atom table.
+    /// @throw std::runtime_error if atom table is full.
+    /// @throw err_bad_argument if atom size is longer than MAXATOMLEN
+    size_t lookup(const char* a_name, size_t n) { return lookup(String(a_name, n)); }
+    size_t lookup(const char* a_name)           { return lookup(String(a_name)); }
+    size_t lookup(const String& a_name)
+    {
+      std::pair<bool, size_t> p = try_lookup(a_name);
+      size_t n = p.second;
+      if  (p.first) return n;
+      if  (!p.first && n == 2) throw  err_bad_argument("Atom size is too long!");
 
-        /// Try to lookup an atom in the atom table
-        /// @return -1 if the atom by name is not found, -2 if the atom is invalid,
-        ///         or a value >= 0, if an existing atom is found.
-        std::pair<bool, size_t> try_lookup(const char* a_name, size_t n) { return try_lookup(String(a_name, n)); }
-        std::pair<bool, size_t> try_lookup(const char* a_name)           { return try_lookup(String(a_name)); }
-        std::pair<bool, size_t> try_lookup(const String& a_name)
-        {
-            if (a_name.size() == 0)
-                return {true, 0};
-            if (a_name.size() > MAXATOMLEN_UTF8 || utf8_length(a_name) > MAXATOMLEN)
-                return {false, 2};
-            size_t bucket = m_index.bucket(a_name.c_str());
-            size_t n      = find_value(bucket, a_name.c_str());
-            if (n > 0)
-                return {true, n};
-            else
-                return {false, 1};
-        }
+      lock_guard<Mutex> guard(m_lock);
+      if (!std::is_same<Mutex, eid::null_mutex>::value) {
+        size_t bucket = m_index.bucket(a_name.c_str());
+        n = find_value(bucket, a_name.c_str());
+        if (n > 0)
+          return n;
+      }
 
-        /// Lookup an atom in the atom table by name. If the atom is not
-        /// present in the atom table - add it.  Return the index of the 
-        /// atom in the atom table.
-        /// @throw std::runtime_error if atom table is full.
-        /// @throw err_bad_argument if atom size is longer than MAXATOMLEN
-        size_t lookup(const char* a_name, size_t n) { return lookup(String(a_name, n)); }
-        size_t lookup(const char* a_name)           { return lookup(String(a_name)); }
-        size_t lookup(const String& a_name)
-        {
-            std::pair<bool, size_t> p = try_lookup(a_name);
-            size_t n = p.second;
-            if  (p.first) return n;
-            if  (!p.first && n == 2) throw  err_bad_argument("Atom size is too long!");
+      n = m_atoms.size();
+      if (n == m_atoms.capacity())
+        throw std::runtime_error("Atom hash table is full!");
+      m_atoms.push_back(a_name);
+      m_index[m_atoms.back().c_str()] = n;
+      return n;
+    }
+  private:
+    Vector  m_atoms;
+    HashMap m_index;
+    Mutex   m_lock;
+  };
 
-            lock_guard<Mutex> guard(m_lock);
-            if (!std::is_same<Mutex, eid::null_mutex>::value) {
-                size_t bucket = m_index.bucket(a_name.c_str());
-                n = find_value(bucket, a_name.c_str());
-                if (n > 0)
-                    return n;
-            }
-
-            n = m_atoms.size();
-            if (n == m_atoms.capacity())
-                throw std::runtime_error("Atom hash table is full!");
-            m_atoms.push_back(a_name);
-            m_index[m_atoms.back().c_str()] = n;
-            return n;
-        }
-    private:
-        Vector  m_atoms;
-        HashMap m_index;
-        Mutex   m_lock;
-    };
-
-    typedef basic_atom_table<> atom_table;
+  typedef basic_atom_table<> atom_table;
 
 } // namespace util
 } // namespace eixx

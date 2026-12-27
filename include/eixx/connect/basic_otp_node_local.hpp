@@ -46,49 +46,49 @@ using marshal::atom;
  */
 class basic_otp_node_local {
 public:
-    basic_otp_node_local() {}
+  basic_otp_node_local() {}
 
-    /// @throws std::runtime_error
-    /// @throws err_bad_argument
-    basic_otp_node_local(const std::string& a_nodename, const std::string& a_cookie = "");
+  /// @throws std::runtime_error
+  /// @throws err_bad_argument
+  basic_otp_node_local(const std::string& a_nodename, const std::string& a_cookie = "");
 
-    virtual ~basic_otp_node_local() {}
+  virtual ~basic_otp_node_local() {}
 
-    /// Change the nodename of current node.
-    /// @throws std::runtime_error
-    /// @throws err_bad_argument
-    void set_nodename(const std::string& a_nodename, const std::string& a_cookie = "");
+  /// Change the nodename of current node.
+  /// @throws std::runtime_error
+  /// @throws err_bad_argument
+  void set_nodename(const std::string& a_nodename, const std::string& a_cookie = "");
 
-    /// Get node name in the form <tt>node@host</tt>.
-    atom                nodename()  const { return m_nodename; }
+  /// Get node name in the form <tt>node@host</tt>.
+  atom                nodename()  const { return m_nodename; }
 
-    /// Get node name in the form <tt>node@host.name.com</tt>.
-    const std::string&  longname()  const { return m_longname; }
+  /// Get node name in the form <tt>node@host.name.com</tt>.
+  const std::string&  longname()  const { return m_longname; }
 
-    /// Get name of the node without hostname
-    const std::string&  alivename() const { return m_alivename; }
+  /// Get name of the node without hostname
+  const std::string&  alivename() const { return m_alivename; }
 
-    /// Get host name
-    const std::string&  hostname()  const { return m_hostname; }
+  /// Get host name
+  const std::string&  hostname()  const { return m_hostname; }
 
-    /// Get cookie
-    atom                cookie()    const { return m_cookie; }
+  /// Get cookie
+  atom                cookie()    const { return m_cookie; }
 
-    /// Set the cookie
-    void cookie(const std::string& a_cookie) { m_cookie = a_cookie; }
+  /// Set the cookie
+  void cookie(const std::string& a_cookie) { m_cookie = a_cookie; }
 
-    /// Returns true if a_nodename is the same as current node.
-    bool is_same_node(const atom& a_node) { return m_nodename == a_node; }
+  /// Returns true if a_nodename is the same as current node.
+  bool is_same_node(const atom& a_node) { return m_nodename == a_node; }
 
 protected:
-    atom        m_nodename;
-    std::string m_longname;
-    std::string m_alivename;
-    std::string m_hostname;
-    atom        m_cookie;
+  atom        m_nodename;
+  std::string m_longname;
+  std::string m_alivename;
+  std::string m_hostname;
+  atom        m_cookie;
 
-    static atom        s_default_cookie; // Default cookie
-    static std::string s_localhost;      // localhost name
+  static atom        s_default_cookie; // Default cookie
+  static std::string s_localhost;      // localhost name
 };
 
 } // namespace connect

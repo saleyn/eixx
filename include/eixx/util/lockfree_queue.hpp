@@ -48,7 +48,7 @@ template <typename Alloc>
 struct lockfree_queue_traits : public moodycamel::ConcurrentQueueDefaultTraits
 {
   using rebind_alloc =
-    typename std::allocator_traits<Alloc>::template rebind_alloc<char>;
+  typename std::allocator_traits<Alloc>::template rebind_alloc<char>;
 
   static constexpr std::size_t s_header = alignof(std::max_align_t);
 
@@ -69,7 +69,7 @@ struct lockfree_queue_traits : public moodycamel::ConcurrentQueueDefaultTraits
       return nullptr;
     }
     if (!l_p)
-      return nullptr;
+    return nullptr;
     std::memcpy(l_p, &a_size, sizeof(a_size));
     return l_p + s_header;
   }
@@ -77,7 +77,7 @@ struct lockfree_queue_traits : public moodycamel::ConcurrentQueueDefaultTraits
   static void free(void* a_ptr)
   {
     if (!a_ptr)
-      return;
+    return;
     char* l_p = static_cast<char*>(a_ptr) - s_header;
     std::size_t l_size;
     std::memcpy(&l_size, l_p, sizeof(l_size));
@@ -95,7 +95,7 @@ class lockfree_queue
 {
 public:
   using queue_type =
-    moodycamel::ConcurrentQueue<T, lockfree_queue_traits<Alloc>>;
+  moodycamel::ConcurrentQueue<T, lockfree_queue_traits<Alloc>>;
 
   lockfree_queue() = default;
 

@@ -38,27 +38,27 @@ namespace marshal {
 
 template <typename Alloc>
 class visit_eterm_match
-    : public static_visitor<visit_eterm_match<Alloc>, bool> {
-    const eterm<Alloc>& m_pattern;
-    varbind<Alloc>*     m_binding;
+  : public static_visitor<visit_eterm_match<Alloc>, bool> {
+  const eterm<Alloc>& m_pattern;
+  varbind<Alloc>*     m_binding;
 public:
-    visit_eterm_match(const eterm<Alloc>& a_pattern, varbind<Alloc>* a_binding)
-        : m_pattern(a_pattern), m_binding(a_binding)
-    {}
+  visit_eterm_match(const eterm<Alloc>& a_pattern, varbind<Alloc>* a_binding)
+    : m_pattern(a_pattern), m_binding(a_binding)
+  {}
 
-    bool operator()(const tuple<Alloc>& a) const { return a.match(m_pattern, m_binding); }
-    bool operator()(const list<Alloc>&  a) const { return a.match(m_pattern, m_binding); }
-    bool operator()(const var&          a) const { return a.match(m_pattern, m_binding); }
+  bool operator()(const tuple<Alloc>& a) const { return a.match(m_pattern, m_binding); }
+  bool operator()(const list<Alloc>&  a) const { return a.match(m_pattern, m_binding); }
+  bool operator()(const var&          a) const { return a.match(m_pattern, m_binding); }
 
-    template <typename T>
-    bool operator()(const T& a) const {
-        // default behaviour.
-        eterm<Alloc> et(a);
-        if (m_pattern.type() == VAR)
-            return m_pattern.match(et, m_binding);
-        else
-            return et == m_pattern;
-    }
+  template <typename T>
+  bool operator()(const T& a) const {
+    // default behaviour.
+    eterm<Alloc> et(a);
+    if (m_pattern.type() == VAR)
+      return m_pattern.match(et, m_binding);
+    else
+      return et == m_pattern;
+  }
 };
 
 } // namespace eixx

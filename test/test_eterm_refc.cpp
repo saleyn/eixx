@@ -30,109 +30,109 @@ static int g_alloc_count;
 
 template <class T>
 struct counted_alloc : public std::allocator<char> {
-    counted_alloc() {}
-    counted_alloc(const counted_alloc<T>& /*a*/) {}
+  counted_alloc() {}
+  counted_alloc(const counted_alloc<T>& /*a*/) {}
 
-    template <typename _T>
-    counted_alloc(const _T&) {}
+  template <typename _T>
+  counted_alloc(const _T&) {}
 
-    using pointer         = T*;
-    using const_pointer   = T const*;
-    using reference       = T&;
-    using const_reference = T const&;
-    using value_type      = T;
+  using pointer         = T*;
+  using const_pointer   = T const*;
+  using reference       = T&;
+  using const_reference = T const&;
+  using value_type      = T;
 
-    template <typename U> struct rebind {
-        using other = counted_alloc<U>;
-    };
+  template <typename U> struct rebind {
+    using other = counted_alloc<U>;
+  };
 
-    void construct(pointer p, const T& value) {
-        ::new((void*)p) T(value);
-    }
+  void construct(pointer p, const T& value) {
+    ::new((void*)p) T(value);
+  }
 
-    pointer allocate(size_t n) {
-        ++g_alloc_count;
-        return static_cast<pointer>(::operator new(n * sizeof(T)));
-    }
+  pointer allocate(size_t n) {
+    ++g_alloc_count;
+    return static_cast<pointer>(::operator new(n * sizeof(T)));
+  }
 
-    void deallocate(pointer p, size_t /*sz*/) {
-        --g_alloc_count;
-        ::operator delete(p);
-    }
+  void deallocate(pointer p, size_t /*sz*/) {
+    --g_alloc_count;
+    ::operator delete(p);
+  }
 
-    void destroy(pointer p) { p->~T(); }
+  void destroy(pointer p) { p->~T(); }
 };
 
 TEST_CASE("test_refc_format")
 {
-    typedef counted_alloc<char> my_alloc;
-    my_alloc alloc;
+  typedef counted_alloc<char> my_alloc;
+  my_alloc alloc;
 
-    list<my_alloc> lst(nullptr);  // Allocates static global empty list
-    CHECK((2) == (g_alloc_count));
+  list<my_alloc> lst(nullptr);  // Allocates static global empty list
+  CHECK((2) == (g_alloc_count));
 
-    {
-        for (int i=0; i < 10; i++) {
-            CHECK((2) == (g_alloc_count));
-            eterm<my_alloc> term = eterm<my_alloc>::format(alloc,
-                "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a]", 
-                  1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
-            CHECK((LIST) == (term.type()));
-            CHECK((2+(6*2)) == (g_alloc_count));
+  {
+    for (int i=0; i < 10; i++) {
+      CHECK((2) == (g_alloc_count));
+      eterm<my_alloc> term = eterm<my_alloc>::format(alloc,
+        "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a]", 
+            1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+      CHECK((LIST) == (term.type()));
+      CHECK((2+(6*2)) == (g_alloc_count));
 
-            for (int j=0; j <= 10; j++)
-                eterm<my_alloc> term2 = eterm<my_alloc>::format(alloc, 
-                    "{~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a}", 
-                      1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
-        }
+      for (int j=0; j <= 10; j++)
+        eterm<my_alloc> term2 = eterm<my_alloc>::format(alloc, 
+          "{~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a}", 
+              1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
     }
-    CHECK((2) == (g_alloc_count));
+  }
+  CHECK((2) == (g_alloc_count));
 }
 
 TEST_CASE("test_refc_pool_format")
 {
-    using my_alloc = eixx::allocator_t;
-    my_alloc alloc;
-    {
-        for (int i=0; i < 10; i++) {
-            eterm<my_alloc> term = eterm<my_alloc>::format(alloc, 
-                "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a]", 
-                  1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
-            CHECK((LIST) == (term.type()));
+  using my_alloc = eixx::allocator_t;
+  my_alloc alloc;
+  {
+    for (int i=0; i < 10; i++) {
+      eterm<my_alloc> term = eterm<my_alloc>::format(alloc, 
+        "[~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a]", 
+            1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+      CHECK((LIST) == (term.type()));
 
-            for (int j=0; j <= 10; j++) {
-                eterm<my_alloc> term2 = eterm<my_alloc>::format(alloc, 
-                    "{~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a}", 
-                      1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
-                CHECK((TUPLE) == (term2.type()));
-            }
-        }
+      for (int j=0; j <= 10; j++) {
+        eterm<my_alloc> term2 = eterm<my_alloc>::format(alloc, 
+          "{~i, [{~s, ~i}, {~a, ~i}], {~f, ~i}, ~a}", 
+              1,   "ab", 2,  "xx", 3,   2.1, 10, "abc");
+        CHECK((TUPLE) == (term2.type()));
+      }
     }
+  }
 }
 
 TEST_CASE("test_refc_list")
 {
-    using my_alloc = counted_alloc<char>;
-    using term     = eterm<my_alloc>;
-    my_alloc alloc;
+  using my_alloc = counted_alloc<char>;
+  using term     = eterm<my_alloc>;
+  my_alloc alloc;
 
-    list<my_alloc> lst(nullptr);  // Allocates static global empty list
-    CHECK((2) == (g_alloc_count));
+  list<my_alloc> lst(nullptr);  // Allocates static global empty list
+  CHECK((2) == (g_alloc_count));
 
-    {
-        term et = list<my_alloc>({1, 2, 3}, alloc);
-        CHECK((4) == (g_alloc_count)); // 1 for blob_t, 1 for blob's data
-        auto am = et;
-        CHECK((4) == (g_alloc_count));
-    }
-    CHECK((2) == (g_alloc_count));
+  {
+    term et = list<my_alloc>({1, 2, 3}, alloc);
+    CHECK((4) == (g_alloc_count)); // 1 for blob_t, 1 for blob's data
+    auto am = et;
+    CHECK((4) == (g_alloc_count));
+  }
+  CHECK((2) == (g_alloc_count));
 
-    {
-        // Construct a nil list
-        term et = list<my_alloc>(nullptr);
-        CHECK((2) == (g_alloc_count));
-        auto am = et;
-        CHECK((2) == (g_alloc_count));
-    }
+  {
+    // Construct a nil list
+    term et = list<my_alloc>(nullptr);
     CHECK((2) == (g_alloc_count));
+    auto am = et;
+    CHECK((2) == (g_alloc_count));
+  }
+  CHECK((2) == (g_alloc_count));
 }

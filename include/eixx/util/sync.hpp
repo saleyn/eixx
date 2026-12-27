@@ -33,13 +33,13 @@ struct null_mutex {
 };
 
 template <typename Mutex> struct lock_guard: public std::lock_guard<Mutex> {
-    lock_guard(Mutex& a_m) : std::lock_guard<Mutex>(a_m) {}
+  lock_guard(Mutex& a_m) : std::lock_guard<Mutex>(a_m) {}
 };
   #ifdef EIXX_NULL_MUTEX
   typedef null_mutex                  mutex;
   typedef null_mutex                  recursive_mutex;
   template <typename Mutex> struct lock_guard: public std::lock_guard<Mutex> {
-      lock_guard(Mutex& a_m) : std::lock_guard<Mutex>(a_m) {}
+    lock_guard(Mutex& a_m) : std::lock_guard<Mutex>(a_m) {}
   };
   #else
   typedef std::mutex                  mutex;

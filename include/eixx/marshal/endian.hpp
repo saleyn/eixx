@@ -13,7 +13,7 @@ inline void store_be(char* s, T n) {
   unsigned char l_bytes[sizeof(T)];
   std::memcpy(l_bytes, &n, sizeof(T));
   if constexpr (std::endian::native == std::endian::little)
-    std::reverse(l_bytes, l_bytes + sizeof(T));
+  std::reverse(l_bytes, l_bytes + sizeof(T));
   std::memcpy(s, l_bytes, sizeof(T));
 }
 
@@ -29,7 +29,7 @@ inline T cast_be(const char* s) {
   unsigned char l_bytes[sizeof(T)];
   std::memcpy(l_bytes, s, sizeof(T));
   if constexpr (std::endian::native == std::endian::little)
-    std::reverse(l_bytes, l_bytes + sizeof(T));
+  std::reverse(l_bytes, l_bytes + sizeof(T));
   T l_n;
   std::memcpy(&l_n, l_bytes, sizeof(T));
   return l_n;
@@ -37,8 +37,8 @@ inline T cast_be(const char* s) {
 
 template <typename T, typename Ch>
 inline void get_be(const Ch*& s, T& n) {
-    n = cast_be<T>(s);
-    s += sizeof(T);
+  n = cast_be<T>(s);
+  s += sizeof(T);
 }
 
 inline void put8   (char*& s, uint8_t n ) { put_be(s, n); }

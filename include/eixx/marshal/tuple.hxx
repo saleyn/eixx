@@ -40,92 +40,92 @@ namespace marshal {
 template <class Alloc>
 tuple<Alloc>::tuple(const char* buf, uintptr_t& idx, size_t size, const Alloc& a_alloc)
 {
-    assert(idx <= INT_MAX);
-    int n;
-    if (ei_decode_tuple_header(buf, (int*)&idx, &n) < 0)
-        err_decode_exception("Error decoding tuple header", idx);
+  assert(idx <= INT_MAX);
+  int n;
+  if (ei_decode_tuple_header(buf, (int*)&idx, &n) < 0)
+    err_decode_exception("Error decoding tuple header", idx);
 
-    size_t arity = static_cast<size_t>(n);
-    m_blob = new blob<eterm<Alloc>, Alloc>(arity+1, a_alloc);
-    for (size_t i=0; i < arity; i++) {
-        new (&m_blob->data()[i]) eterm<Alloc>(buf, idx, size, a_alloc);
-    }
-    set_init_size(arity);
-    assert((size_t)idx <= size);
+  size_t arity = static_cast<size_t>(n);
+  m_blob = new blob<eterm<Alloc>, Alloc>(arity+1, a_alloc);
+  for (size_t i=0; i < arity; i++) {
+    new (&m_blob->data()[i]) eterm<Alloc>(buf, idx, size, a_alloc);
+  }
+  set_init_size(arity);
+  assert((size_t)idx <= size);
 }
 
 template <class Alloc>
 void tuple<Alloc>::encode(char* buf, uintptr_t& idx, size_t size) const
 {
-    assert(initialized());
-    assert(idx <= INT_MAX);
-    size_t arity = this->size();
-    if (arity > INT_MAX)
-        throw err_encode_exception("LARGE_TUPLE_EXT arity exceeds maximum supported");
-    ei_encode_tuple_header(buf, (int*)&idx, (int)arity);
-    for(const_iterator it = begin(), iend=end(); it != iend; ++it) {
-        visit_eterm_encoder visitor(buf, idx, size);
-        visitor.apply_visitor(*it);
-    }
-    assert((size_t)idx <= size);
+  assert(initialized());
+  assert(idx <= INT_MAX);
+  size_t arity = this->size();
+  if (arity > INT_MAX)
+    throw err_encode_exception("LARGE_TUPLE_EXT arity exceeds maximum supported");
+  ei_encode_tuple_header(buf, (int*)&idx, (int)arity);
+  for(const_iterator it = begin(), iend=end(); it != iend; ++it) {
+    visit_eterm_encoder visitor(buf, idx, size);
+    visitor.apply_visitor(*it);
+  }
+  assert((size_t)idx <= size);
 }
 
 template <class Alloc>
 bool tuple<Alloc>::subst(eterm<Alloc>& out, const varbind<Alloc>* binding) const
 {
-    // We check if any contained term changes.
-    bool changed = false;
-    tuple<Alloc> l_new(size());
+  // We check if any contained term changes.
+  bool changed = false;
+  tuple<Alloc> l_new(size());
 
-    for(const_iterator it = begin(), iend=end(); it != iend; ++it) {
-        eterm<Alloc> l_ele;
-        visit_eterm_subst<Alloc> visitor(l_ele, binding);
-        if (!visitor.apply_visitor(*it))
-            l_new.push_back(*it);
-        else {
-            changed = true;
-            l_new.push_back(l_ele);
-        }
+  for(const_iterator it = begin(), iend=end(); it != iend; ++it) {
+    eterm<Alloc> l_ele;
+    visit_eterm_subst<Alloc> visitor(l_ele, binding);
+    if (!visitor.apply_visitor(*it))
+      l_new.push_back(*it);
+    else {
+      changed = true;
+      l_new.push_back(l_ele);
     }
+  }
 
-    if (!changed)
-        return false;
+  if (!changed)
+    return false;
 
-    // If changed, return the new tuple
-    out = l_new;
-    return true;
+  // If changed, return the new tuple
+  out = l_new;
+  return true;
 }
 
 template <class Alloc>
 bool tuple<Alloc>::match(const eterm<Alloc>& pattern, varbind<Alloc>* binding) const
 {
-    switch (pattern.type()) {
-        case VAR:   return pattern.match(eterm<Alloc>(*this), binding);
-        case TUPLE: break;
-        default:    return false;
-    }
+  switch (pattern.type()) {
+    case VAR:   return pattern.match(eterm<Alloc>(*this), binding);
+    case TUPLE: break;
+    default:    return false;
+  }
 
-    const tuple<Alloc>& pt = pattern.to_tuple();
-    if (unlikely(!initialized() || !pt.initialized()))
-        throw err_invalid_term("Tuple not initialized!");
-    if (size() != pt.size())
-        return false;
-    for (size_t i=0, n=size(); i < n; ++i)
-        if (!m_blob->data()[i].match(pt[i], binding))
-            return false;
-    return true;
+  const tuple<Alloc>& pt = pattern.to_tuple();
+  if (unlikely(!initialized() || !pt.initialized()))
+    throw err_invalid_term("Tuple not initialized!");
+  if (size() != pt.size())
+    return false;
+  for (size_t i=0, n=size(); i < n; ++i)
+    if (!m_blob->data()[i].match(pt[i], binding))
+      return false;
+  return true;
 }
 
 template <class Alloc>
 std::ostream& tuple<Alloc>::dump(std::ostream& out, const varbind<Alloc>* vars) const
 {
-    out << '{';
-    for(const_iterator it = begin(), first=begin(), iend=end(); it != iend; ++it) {
-        out << (it != first ? "," : "");
-        visit_eterm_stringify<Alloc> visitor(out, vars);
-        visitor.apply_visitor(*it);
-    }
-    return out << '}';
+  out << '{';
+  for(const_iterator it = begin(), first=begin(), iend=end(); it != iend; ++it) {
+    out << (it != first ? "," : "");
+    visit_eterm_stringify<Alloc> visitor(out, vars);
+    visitor.apply_visitor(*it);
+  }
+  return out << '}';
 }
 
 } // namespace marshal

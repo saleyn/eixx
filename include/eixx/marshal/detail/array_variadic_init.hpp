@@ -33,28 +33,28 @@ namespace eixx {
 namespace marshal {
 namespace detail {
 
-    namespace {
-        template <std::size_t I, typename Alloc, typename Head, typename... Tail>
-        struct init_array {
-            static void set(eterm<Alloc>* a_array, const Head& v, const Tail&... tail) {
-                a_array[I] = eterm<Alloc>(v);
-                init_array<I+1, Tail...>::set(a_array, tail...);
-            }
-        };
+  namespace {
+    template <std::size_t I, typename Alloc, typename Head, typename... Tail>
+    struct init_array {
+      static void set(eterm<Alloc>* a_array, const Head& v, const Tail&... tail) {
+        a_array[I] = eterm<Alloc>(v);
+        init_array<I+1, Tail...>::set(a_array, tail...);
+      }
+    };
 
-        template <std::size_t I, typename Alloc, typename Head>
-        struct init_array<I, Alloc, Head> {
-            static void set(eterm<Alloc>* a_array, const Head& v) {
-                a_array[I] = eterm<Alloc>(v);
-            }
-        };
-    }
+    template <std::size_t I, typename Alloc, typename Head>
+    struct init_array<I, Alloc, Head> {
+      static void set(eterm<Alloc>* a_array, const Head& v) {
+        a_array[I] = eterm<Alloc>(v);
+      }
+    };
+  }
 
-    template <typename Alloc, typename... Args>
-    void initialize(eterm<Alloc>* a_target, Args... args)
-    {
-        init_array<0, Args...>::set(a_target, args...);
-    }
+  template <typename Alloc, typename... Args>
+  void initialize(eterm<Alloc>* a_target, Args... args)
+  {
+    init_array<0, Args...>::set(a_target, args...);
+  }
 
 } // namespace detail
 } // namespace marshal

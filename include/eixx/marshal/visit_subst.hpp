@@ -38,20 +38,20 @@ namespace marshal {
 
 template <typename Alloc>
 class visit_eterm_subst
-    : public static_visitor<visit_eterm_subst<Alloc>, bool> {
-    eterm<Alloc>& m_out;
-    const varbind<Alloc>* m_binding;
+  : public static_visitor<visit_eterm_subst<Alloc>, bool> {
+  eterm<Alloc>& m_out;
+  const varbind<Alloc>* m_binding;
 public:
-    visit_eterm_subst(eterm<Alloc>& a_out, const varbind<Alloc>* a_binding)
-        : m_out(a_out), m_binding(a_binding)
-    {}
+  visit_eterm_subst(eterm<Alloc>& a_out, const varbind<Alloc>* a_binding)
+    : m_out(a_out), m_binding(a_binding)
+  {}
 
-    bool operator()(const tuple<Alloc>& a) const { return a.subst(m_out, m_binding); }
-    bool operator()(const list<Alloc>&  a) const { return a.subst(m_out, m_binding); }
-    bool operator()(const var&          a) const { return a.subst(m_out, m_binding); }
+  bool operator()(const tuple<Alloc>& a) const { return a.subst(m_out, m_binding); }
+  bool operator()(const list<Alloc>&  a) const { return a.subst(m_out, m_binding); }
+  bool operator()(const var&          a) const { return a.subst(m_out, m_binding); }
 
-    template <typename T>
-    bool operator()(const T&) const { return false; }
+  template <typename T>
+  bool operator()(const T&) const { return false; }
 };
 
 } // namespace eixx
