@@ -1,48 +1,56 @@
+/*
+***** BEGIN LICENSE BLOCK *****
+
+Copyright 2026 Serge Aleynikov <saleyn at gmail dot com>
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+***** END LICENSE BLOCK *****
+*/
+#include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <eixx/alloc_std.hpp>
 //#include "test_alloc.hpp"   // Uses the former Boost pool allocator, which does much worse
 #include <eixx/eixx.hpp>
 #include <stdio.h>
-#include <sys/time.h>
-#include <sys/resource.h>
-
-/// Prevent variable optimization by the compiler
-#ifdef _MSC_VER
-#pragma optimize("", off)
-template <class T> void dont_optimize_var(T&& v) { v = v; }
-#pragma optimize("", on)
-#else
-template <class T> void dont_optimize_var(T&& v) { asm volatile("":"+r" (v)); }
-#endif
 
 using namespace eixx;
 
 int iterations=1000000;
 size_t g_size = 0;
+// Wall-clock timer on std::chrono, so the benchmark builds and runs the same on
+// Linux, macOS, the BSDs, and Windows.
 class timer {
-    struct rusage start, end;
-    void begin() { getrusage(RUSAGE_THREAD, &start); }
+  std::chrono::steady_clock::time_point m_start;
+  void begin() { m_start = std::chrono::steady_clock::now(); }
 public:
-    timer() { begin(); }
+  timer() { begin(); }
 
-    void restart() { begin(); }
+  void restart() { begin(); }
 
-    void sample(const char* title, bool restart = true, size_t out = 0) {
-        getrusage(RUSAGE_THREAD, &end);
-        double diff = (double)(end.ru_utime.tv_sec  - start.ru_utime.tv_sec +
-                               end.ru_stime.tv_sec  - start.ru_stime.tv_sec) +
-                      (double)(end.ru_utime.tv_usec - start.ru_utime.tv_usec +
-                               end.ru_stime.tv_usec - start.ru_stime.tv_usec)/1000000.0;
-        g_size += out;
+  void sample(const char* title, bool restart = true, size_t out = 0) {
+    double diff = std::chrono::duration<double>(
+                    std::chrono::steady_clock::now() - m_start).count();
+    g_size += out;
 
-        // out is used merely to trick the optimizer
-        printf("%30s | latency: %5ldns, speed: %9ld/s%s", title,
-               long(1000000000.0*diff/iterations),
-               diff > 0 ? long((double)iterations / diff) : 0,
-               out == 0 ? "\n" : " \n");
-        if (restart)
-            begin();
-    }
+    // out is used merely to trick the optimizer
+    printf("%30s | latency: %5lldns, speed: %9lld/s%s", title,
+           static_cast<long long>(1000000000.0*diff/iterations),
+           diff > 0 ? static_cast<long long>((double)iterations / diff) : 0LL,
+           out == 0 ? "\n" : " \n");
+    if (restart)
+      begin();
+  }
 };
 
 
@@ -59,6 +67,7 @@ int main(int argc, char* argv[]) {
     timer t;
 
     size_t size = 0;
+    int    failures = 0;
     for (int j=0; j < iterations; j++)
         { size += eterm(j).encode_size(); }
     t.sample("Integer", true, size);
@@ -81,14 +90,14 @@ int main(int argc, char* argv[]) {
             { atom t1("test"); if (t1==a) k++; size += eterm(t1).encode_size(); }
         t.sample("Atom2", true, size);
     }
-    static const char* ss="This is a test string. This is a test string. This is a test string."; 
-    for (int j=0; j < iterations; j++) { 
+    static const char* ss="This is a test string. This is a test string. This is a test string.";
+    for (int j=0; j < iterations; j++) {
         binary b(ss, sizeof(ss)); size += eterm(b).encode_size();
     }
     t.sample("Binary1", true, size);
     {
         binary b(ss, sizeof(ss));
-        for (int j=0; j < iterations; j++) { 
+        for (int j=0; j < iterations; j++) {
             eterm t1(b);
             size += t1.encode_size();
         }
@@ -180,8 +189,10 @@ int main(int argc, char* argv[]) {
     {
         static const eterm s_pattern = eterm::format("V");
         static atom  am_var("V");
-        if (!s_pattern.match(12345))
-            std::cerr << "Expected match failed at line " << __LINE__ << std::endl;;
+        if (!s_pattern.match(12345)) {
+            ++failures;
+            std::cerr << "Expected match failed at line " << __LINE__ << std::endl;
+        }
 
         iterations /= 10;
         for (int j=0, e = iterations; j < e; j++) {
@@ -197,8 +208,10 @@ int main(int argc, char* argv[]) {
         static const eterm s_pattern = eterm::format("{error, [{abc, V}]}");
         static const eterm s_term    = eterm::format("{error, [{abc, \"ok\"}]}");
         static atom  am_var("V");
-        if (!s_term.match(s_pattern))
-            std::cerr << "Expected match failed at line " << __LINE__ << std::endl;;
+        if (!s_term.match(s_pattern)) {
+            ++failures;
+            std::cerr << "Expected match failed at line " << __LINE__ << std::endl;
+        }
 
         iterations /= 10;
         for (int j=0, e = iterations; j < e; j++) {
@@ -210,9 +223,12 @@ int main(int argc, char* argv[]) {
         iterations *= 10;
     }
 
-    if (g_size == 0)
+    if (g_size == 0) {
+        ++failures;
         std::cerr << "No iterations performed!" << std::endl;
+    }
 
-    return 0;
+    // Non-zero exit status when a correctness check fails, so ctest sees it.
+    return failures ? 1 : 0;
 }
 

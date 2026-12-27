@@ -142,7 +142,7 @@ ref<Alloc> basic_otp_node<Alloc, Mutex, Transport>::
 create_ref()
 {
     uint_fast64_t      n;
-    decltype(m_refid1) mo;
+    typename decltype(m_refid1)::value_type mo;
 
     while (true) {
         mo = m_refid1.load(std::memory_order_consume);
@@ -159,7 +159,12 @@ create_ref()
             break;
     }
     #ifndef NEWER_REFERENCE_EXT
-    return ref<Alloc>(m_nodename, {mo >> 32, mo & 0xFFFFffff, n >> 32, n & 0xFFFFffff},
+    // m_refid1 is 32 bits wide here, so its high word is always zero. Shifting
+    // it by 32 would be undefined behavior.
+    return ref<Alloc>(m_nodename,
+                      {0u, static_cast<uint32_t>(mo),
+                       static_cast<uint32_t>(n >> 32),
+                       static_cast<uint32_t>(n & 0xFFFFffff)},
                       m_creation, m_allocator);
     #else
     return ref<Alloc>(m_nodename, mo, n, m_creation, m_allocator);
@@ -434,7 +439,7 @@ send_unlink(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
 }
 
 template <typename Alloc, typename Mutex, typename Transport>
-const ref<Alloc>& basic_otp_node<Alloc, Mutex, Transport>::
+ref<Alloc> basic_otp_node<Alloc, Mutex, Transport>::
 send_monitor(const epid<Alloc>& a_from, const epid<Alloc>& a_to)
 {
     transport_msg<Alloc> tm;

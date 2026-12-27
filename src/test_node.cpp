@@ -1,3 +1,22 @@
+/*
+***** BEGIN LICENSE BLOCK *****
+
+Copyright 2010 Serge Aleynikov <saleyn at gmail dot com>
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+***** END LICENSE BLOCK *****
+*/
 #include <eixx/alloc_std.hpp>
 #include <eixx/eixx.hpp>
 #include <functional>
@@ -40,14 +59,14 @@ void on_connect(otp_connection* a_con, const std::string& a_error) {
     }
 
     if (g_rem_node != a_con->remote_nodename())
-        throw eixx::err_connection("Connection from the wrong node: " + 
+        throw eixx::err_connection("Connection from the wrong node: " +
                                    a_con->remote_nodename().to_string());
 
     // Make sure that remote node has a process registered as "test".
     // Try sending a message to it.
     g_main->send_rpc(a_con->remote_nodename(), "erlang", "now", list::make());
 
-    // Send an rpc request to print a string. The remote 
+    // Send an rpc request to print a string. The remote
     g_io_server->send_rpc_cast(a_con->remote_nodename(), atom("io"), atom("put_chars"),
         list::make("This is a test string"), &g_io_server->self());
 
@@ -164,7 +183,7 @@ int main(int argc, char* argv[]) {
     node.connect(on_connect, g_rem_node, reconnect_secs);
 
     //otp_connection::connection_type* transport = a_con->transport();
-    g_io_server->async_receive(on_io, 
+    g_io_server->async_receive(on_io,
         // IO Request
         std::chrono::milliseconds(-1), -1);
 

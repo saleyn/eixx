@@ -37,6 +37,7 @@ if (NOT EIXX_MARSHAL_ONLY)
     test_transport_order.cpp
     test_node_api.cpp
     test_transport_concept.cpp
+    test_links.cpp
   )
   # Tests of the asio backend's adapters. Not built with corosio.
   if(EIXX_TRANSPORT STREQUAL "asio")
@@ -54,15 +55,12 @@ target_link_libraries(
   ${Erlang_EI_LIBRARIES}
 )
 
-if(CMAKE_SYSTEM_NAME STREQUAL Linux OR
-   CMAKE_SYSTEM_NAME STREQUAL Android)
-  add_executable(test-perf test_perf.cpp)
-  target_link_libraries(
-    test-perf
-    eixx
-    ${Erlang_EI_LIBRARIES}
-  )
-endif()
+add_executable(test-perf test_perf.cpp)
+target_link_libraries(
+  test-perf
+  eixx
+  ${Erlang_EI_LIBRARIES}
+)
 
 if (NOT EIXX_MARSHAL_ONLY)
   add_executable(test-connect test_async_queue.cpp)
@@ -86,15 +84,6 @@ if (NOT EIXX_MARSHAL_ONLY)
       test-eterm
     RUNTIME DESTINATION test
   )
-
-  if(CMAKE_SYSTEM_NAME STREQUAL Linux OR
-     CMAKE_SYSTEM_NAME STREQUAL Android)
-    install(
-      TARGETS
-        test-perf
-      RUNTIME DESTINATION test
-    )
-  endif()
 endif()
 
 install(
@@ -103,14 +92,11 @@ install(
   RUNTIME DESTINATION test
 )
 
-if(CMAKE_SYSTEM_NAME STREQUAL Linux OR
-   CMAKE_SYSTEM_NAME STREQUAL Android)
-  install(
-    TARGETS
-      test-perf
-    RUNTIME DESTINATION test
-  )
-endif()
+install(
+  TARGETS
+    test-perf
+  RUNTIME DESTINATION test
+)
 
 # corosio transport: the adapter tests need only Corosio, Capy, and Catch2.
 if(EIXX_TRANSPORT STREQUAL "corosio")

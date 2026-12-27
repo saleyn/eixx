@@ -274,7 +274,7 @@ public:
     {
         const tuple<Alloc>& l_cntrl =
             tuple<Alloc>::make(ERL_LINK, a_from, a_to, a_alloc);
-        set(LINK, l_cntrl, NULL);
+        set(ERL_LINK, l_cntrl, NULL);
     }
 
     /// Set the current message to represent an UNLINK message.
@@ -283,7 +283,7 @@ public:
     {
         const tuple<Alloc>& l_cntrl =
             tuple<Alloc>::make(ERL_UNLINK, a_from, a_to, a_alloc);
-        set(UNLINK, l_cntrl, NULL);
+        set(ERL_UNLINK, l_cntrl, NULL);
     }
 
     /// Set the current message to represent an EXIT message with \a a_reason
