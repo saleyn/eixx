@@ -141,14 +141,14 @@ public:
   connection(const connection&) = delete;
   connection& operator=(const connection&) = delete;
 
-  using io_context = ::eixx::transport::io_context;
-  using byte_deque = std::deque<std::span<const std::byte>>;
+  using io_context_t = ::eixx::transport::io_context;
+  using byte_deque   = std::deque<std::span<const std::byte>>;
 protected:
   static const size_t         s_header_size;
   static const char           s_header_magic;
   static const eterm<Alloc>   s_null_cookie;
 
-  io_context&                 m_io_context;
+  io_context_t&               m_io_context;
   /// The handler used to process the incoming request.
   Handler*                    m_handler;
   connection_type             m_type;
@@ -178,7 +178,7 @@ protected:
   size_t                      m_read_need;        /// bytes the next read waits for
 
   /// Construct a connection
-  connection(connection_type a_ct, io_context& a_svc,
+  connection(connection_type a_ct, io_context_t& a_svc,
              Handler* a_h, const Alloc& a_alloc)
     : m_io_context(a_svc), m_handler(a_h), m_type(a_ct)
     , m_allocator(a_alloc)

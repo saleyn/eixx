@@ -30,6 +30,7 @@ limitations under the License.
 
 #include <cassert>
 #include <sys/utsname.h>
+#include <unistd.h>
 #include <openssl/md5.h>
 
 namespace eixx {
