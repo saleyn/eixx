@@ -7,7 +7,7 @@ set(CMAKE_USER_MAKE_RULES_OVERRIDE "${CMAKE_SOURCE_DIR}/build-aux/CMakeInit.txt"
 # Compiler floor for C++26 - must run before 'project' (see the script header)
 include(${CMAKE_SOURCE_DIR}/build-aux/CheckCompilerFloor.cmake)
 
-project(eixx VERSION 1.4)
+project(eixx VERSION 1.5)
 
 #===============================================================================
 # CMAKE options customization
@@ -266,6 +266,11 @@ install(
   DIRECTORY   ${CMAKE_SOURCE_DIR}/include/${PROJECT_NAME}
   DESTINATION ${CMAKE_INSTALL_PREFIX}/include
   FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp" PATTERN "*.hxx"
+)
+# Vendored header (with its license) that the installed headers include
+install(
+  DIRECTORY   ${CMAKE_SOURCE_DIR}/third_party/concurrentqueue
+  DESTINATION ${CMAKE_INSTALL_PREFIX}/include
 )
 install(
   FILES       ${CMAKE_CURRENT_BINARY_DIR}/include/${PROJECT_NAME}/config.h

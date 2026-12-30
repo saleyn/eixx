@@ -1,0 +1,305 @@
+name: Release
+
+on:
+  # Run once per push to master, when the CI workflow completes. The release package is
+  # built by the build-package job before any tag is created.
+  workflow_run:
+    workflows:
+      - "CI"
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+    # Manual trigger for creating git tags and GitHub releases. Does not check that CI
+    # passed for the commit.
+    inputs:
+      version:
+        description: "Expected version in CMakeLists.txt (optional; must match if given)"
+        required: false
+        type: string
+
+permissions: {}
+
+# Serialize releases so two workflow_run completions cannot race to create the same tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Detect version bump
+    runs-on: ubuntu-latest
+    # Only a successful push build of master, or a manual dispatch.
+    if: >
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push'
+      ) ||
+      github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    outputs:
+      should_tag: ${{ steps.resolve.outputs.should_tag }}
+      version:    ${{ steps.resolve.outputs.version }}
+      tag:        ${{ steps.resolve.outputs.tag }}
+      commit:     ${{ steps.resolve.outputs.commit }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve release version
+        id: resolve
+        env:
+          EVENT_NAME:   ${{ github.event_name }}
+          BUILT_SHA:    ${{ github.event.workflow_run.head_sha }}
+          EVENT_SHA:    ${{ github.sha }}
+          EXPECTED_VSN: ${{ github.event.inputs.version }}
+        run: |
+          # The commit to release is the one that was built (workflow_run) or the
+          # dispatched commit (manual).
+          case "$EVENT_NAME" in
+            workflow_run) COMMIT="$BUILT_SHA" ;;
+            *)            COMMIT="$EVENT_SHA" ;;
+          esac
+
+          # Version as declared by project(eixx VERSION ...) at that commit.
+          VERSION=$(git show "$COMMIT:CMakeLists.txt" \
+            | sed -nE 's/^project\(eixx VERSION ([^ )]+).*/\1/p')
+
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+            echo "ERROR: '$VERSION' in CMakeLists.txt at $COMMIT is not a version (e.g. 1.4 or 1.4.1)"
+            exit 1
+          fi
+
+          if [ -n "$EXPECTED_VSN" ] && [ "$EXPECTED_VSN" != "$VERSION" ]; then
+            echo "ERROR: Requested version $EXPECTED_VSN does not match $VERSION at $COMMIT"
+            exit 1
+          fi
+
+          TAG="v$VERSION"
+          echo "Found version $VERSION at commit ${COMMIT:0:7}"
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "commit=$COMMIT"
+          } >> "$GITHUB_OUTPUT"
+
+          # A version is "bumped" when it has no tag yet. Once tagged, later runs are no-ops.
+          if git tag -l "$TAG" | grep -q .; then
+            echo "Tag $TAG already exists, skipping"
+            echo "should_tag=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version $VERSION is not tagged yet, will create tag and release"
+            echo "should_tag=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Summary
+        if: always()
+        env:
+          SHOULD_TAG: ${{ steps.resolve.outputs.should_tag }}
+          VERSION:    ${{ steps.resolve.outputs.version }}
+          TAG:        ${{ steps.resolve.outputs.tag }}
+          COMMIT:     ${{ steps.resolve.outputs.commit }}
+          EVENT:      ${{ github.event_name }}
+          OUTCOME:    ${{ steps.resolve.outcome }}
+        run: |
+          {
+            echo "### Release Version Detection"
+            echo
+            echo "- **Trigger**: $EVENT"
+            echo "- **Version**: ${VERSION:-_not found_}"
+            echo "- **Commit**: ${COMMIT:-_unknown_}"
+            if [ "$OUTCOME" != "success" ]; then
+              echo "- **Result**: failed (see the Resolve release version step)"
+            elif [ "$SHOULD_TAG" = "true" ]; then
+              echo "- **Result**: new version, will build the package, create tag ${TAG} and release"
+            else
+              echo "- **Result**: tag ${TAG} already exists, nothing to do"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build-package:
+    # Builds, tests and packs the library from the commit being released. Runs before
+    # tagging, so a failed build leaves no tag behind.
+    name: Build package (linux-x86_64)
+    runs-on: ubuntu-latest
+    container: gcc:14
+    needs: [detect]
+    if: needs.detect.outputs.should_tag == 'true'
+    permissions:
+      contents: read
+    env:
+      CC:  gcc
+      CXX: g++
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.detect.outputs.commit }}
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-pip ninja-build make git \
+            erlang-dev erlang-base libssl-dev pkg-config
+          pip install -q --break-system-packages cmake
+          cmake --version
+
+      - name: Build
+        run: |
+          jobs=$(( $(nproc) / 2 ))
+          [ "$jobs" -ge 1 ] || jobs=1
+
+          # CMAKE_CXX_FLAGS replaces the project's default flags, which include
+          # -march=native: a package built with it may crash on another CPU.
+          # -ffat-lto-objects keeps libeixx.a usable by other compilers.
+          configure() {
+            cmake -S . -B build -G Ninja \
+              -DTOOLCHAIN=gcc \
+              -DCMAKE_BUILD_TYPE="$1" \
+              -DCMAKE_INSTALL_PREFIX=/usr/local \
+              -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+              -DCMAKE_CXX_FLAGS="-Wall -Wno-deprecated -Wno-deprecated-declarations -ffat-lto-objects"
+          }
+
+          # The Release install also installs the debug libraries (libeixx_d), so they are
+          # built first, in the same build directory.
+          configure Debug
+          cmake --build build --parallel "$jobs" --target eixx eixx_static
+          configure Release
+          cmake --build build --parallel "$jobs"
+
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure
+
+      - name: Pack
+        run: |
+          DESTDIR="$PWD/stage" cmake --install build
+          mkdir -p dist
+          # Unpacks into /usr/local, the prefix that eixx.pc refers to. The asset name
+          # carries no version, so releases/latest/download/<name> always works.
+          tar -C stage/usr/local --owner=0 --group=0 -czf dist/eixx-linux-x86_64.tar.gz \
+            include lib share
+          tar -tzf dist/eixx-linux-x86_64.tar.gz | grep -v '/include/\|^include/'
+
+      - name: Check package
+        # Compiles and runs a program that uses only the packed files, Asio and Erlang's ei.
+        run: |
+          tar -C /usr/local -xzf dist/eixx-linux-x86_64.tar.gz
+          mkdir -p check
+          cat > check/main.cpp <<'EOF'
+          #include <eixx/alloc_std.hpp>
+          #include <eixx/eixx.hpp>
+          #include <iostream>
+
+          int main() {
+            eixx::transport::io_context io;
+            eixx::otp_node node(io, "check@localhost", "cookie");
+            std::cout << eixx::eterm::format("{ok, ~i}", 10).to_string() << std::endl;
+          }
+          EOF
+          export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig
+          g++ -std=c++26 check/main.cpp -o check/main -pthread \
+            -Ibuild/_deps/asio-src/asio/include $(pkg-config --cflags --libs eixx)
+          ./check/main | tee check/out
+          grep -qx '{ok,10}' check/out
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: eixx-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  create-tag:
+    name: Create Tag
+    runs-on: ubuntu-latest
+    environment: release
+    needs: [detect, build-package]
+    if: needs.detect.outputs.should_tag == 'true'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Create tag ${{ needs.detect.outputs.tag }}
+        # The job's own token is enough: no other workflow is triggered by the tag.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO:     ${{ github.repository }}
+          TAG:      ${{ needs.detect.outputs.tag }}
+          COMMIT:   ${{ needs.detect.outputs.commit }}
+        run: |
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT"
+
+          {
+            echo "### :bookmark: Tag created"
+            echo
+            echo "- **Tag**: \`$TAG\`"
+            echo "- **Commit**: \`${COMMIT:0:7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  create-github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    environment: release
+    needs: [detect, build-package, create-tag]
+    if: needs.detect.outputs.should_tag == 'true'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.detect.outputs.commit }}
+          persist-credentials: false
+
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          pattern: eixx-*
+          merge-multiple: true
+          path: release-artifacts
+
+      - name: Prepare release files
+        env:
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          git archive --format=tar.gz --prefix="eixx-$VERSION/" \
+            -o release-artifacts/eixx-source.tar.gz HEAD
+          (cd release-artifacts && sha256sum eixx-*.tar.gz > SHA256SUMS)
+          cat release-artifacts/SHA256SUMS
+
+      - name: Create GitHub Release ${{ needs.detect.outputs.tag }}
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.detect.outputs.tag }}
+          generate_release_notes: true
+          files: release-artifacts/*
+          draft: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Summary for release ${{ needs.detect.outputs.tag }}
+        env:
+          TAG:         ${{ needs.detect.outputs.tag }}
+          COMMIT:      ${{ needs.detect.outputs.commit }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+        run: |
+          {
+            echo "### :label: Created GitHub release \`$TAG\`"
+            echo
+            echo "- **Commit**: \`${COMMIT:0:7}\`"
+            echo "- **Files**: $(ls release-artifacts | paste -sd ' ' -)"
+            if [ -n "$RELEASE_URL" ]; then
+              echo "- **URL**: $RELEASE_URL"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5 - 2026-12-30
 
 ### Breaking changes
 
@@ -85,6 +85,8 @@
 - `async_queue::async_dequeue`, and the mailbox calls built on it, could call
   the handler more times than the repeat count when several messages were
   queued. The remaining messages now stay in the queue.
+- Programs could not be compiled against an installed eixx, because the
+  vendored `concurrentqueue.h` was not installed with the other headers.
 - `basic_otp_node::send_monitor` returned a reference to a local, so
   `monitor()` read freed memory.
 
