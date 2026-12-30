@@ -6,7 +6,7 @@ Defines which third-party libraries eixx depends on to build its library, tools,
 ## Requirements
 
 ### Requirement: No Boost dependency
-The eixx library, its tools, and its tests SHALL build and run without Boost installed. No source file under `include/`, `src/`, or `test/` SHALL include a header from the `boost/` namespace.
+The eixx library, its tools, and its tests SHALL build and run without Boost installed. No source file under `include/`, `src/`, or `test/` SHALL include a header from the `boost/` namespace, except the headers of Corosio and Capy (`boost/corosio/`, `boost/capy/`), which the `corosio` backend uses and which do not need Boost.
 
 #### Scenario: Build without Boost installed
 - **WHEN** the project is configured and built on a system with no Boost installation, with each transport backend selected in turn
@@ -14,7 +14,7 @@ The eixx library, its tools, and its tests SHALL build and run without Boost ins
 
 #### Scenario: Source scan finds no Boost include
 - **WHEN** the repository is searched for `#include <boost/` and `boost::` in `include/`, `src/`, and `test/`
-- **THEN** no match is found
+- **THEN** every match refers to Corosio or Capy (`boost/corosio/`, `boost/capy/`, `boost::corosio`, `boost::capy`)
 
 ### Requirement: Standalone Asio for the asio backend
 The `asio` transport backend SHALL use standalone Asio, at or above the minimum version set in CMake, and SHALL NOT use Boost.Asio. The `corosio` backend SHALL NOT require Asio.

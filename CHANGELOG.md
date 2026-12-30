@@ -22,7 +22,7 @@
   `::asio::io_context&` instead of `boost::asio::io_service&`, `io_service()`
   is now `io_context()`, and `create_mailbox` takes `::asio::io_context*`.
   The library uses standalone Asio.
-  See [migration notes](openspec/changes/remove-boost-dependency/migration-notes.md).
+  See [migration notes](openspec/changes/archive/2026-12-26-remove-boost-dependency/migration-notes.md).
 - **`eixx::allocator_t` is a `std::pmr` pool allocator.** It is
   `pmr_pool_allocator<char, true>` (`<char, false>` in `alloc_pool_st.hpp`)
   instead of `boost::fast_pool_allocator`. Code that names the Boost type must

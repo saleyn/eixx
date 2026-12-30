@@ -43,13 +43,15 @@ with `EIXX_TRANSPORT`. The default, `asio`, fetches standalone Asio.
 `TOOLCHAIN` (`gcc` or `clang`) and `CMAKE_BUILD_TYPE` are required; `make
 bootstrap toolchain=... build=...` passes them for you:
 
-    cmake -S . -B build -DTOOLCHAIN=gcc -DCMAKE_BUILD_TYPE=Release -DEIXX_TRANSPORT=asio
+    cmake -S . -B build -DTOOLCHAIN=gcc -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DEIXX_TRANSPORT=asio
     cmake --build build
 
 To use another Asio release, set its tag, which must be 1.13.0 or later:
 
     cmake -S . -B build -DTOOLCHAIN=gcc -DCMAKE_BUILD_TYPE=Release \
-      -DEIXX_TRANSPORT=asio -DEIXX_ASIO_TAG=asio-1-36-0
+      -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DEIXX_TRANSPORT=asio \
+      -DEIXX_ASIO_TAG=asio-1-36-0
 
 `corosio` fetches Corosio and Capy at pinned commits and configures without
 Asio. The whole library and its tests build and pass with it, including the
@@ -64,7 +66,9 @@ Requirements:
   configure time with a message naming these versions.
 * CMake 3.31 or later. Earlier CMake releases do not know the C++26 flags.
   CMake 4.x also rejects the project's `cmake_minimum_required(VERSION 3.1.0)`
-  until that is raised; use `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` as a workaround.
+  until that is raised. As a workaround, pass
+  `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` to `cmake`, or
+  `CMAKE_POLICY_VERSION_MINIMUM=3.5` to `make bootstrap`.
 * Erlang/OTP with erl_interface (`erl_interface`/`ei.h`) and OpenSSL.
 * Standalone Asio 1.13.0 or later. CMake fetches it (tag `EIXX_ASIO_TAG`,
   default `asio-1-36-0`); configure fails for older tags.
@@ -175,7 +179,7 @@ eterm value = {atom("ok"), "abc"};
 varbind binding;
 
 if (value.match(s_pattern, &binding))
-    std::cout << "Value of variable A: " << binding["A"].to_string() << std::endl;
+    std::cout << "Value of variable A: " << binding["A"]->to_string() << std::endl;
 ```
 Erlang terms manipulation is pretty efficient. Creation/copying times of polymorphic
 eterm's are shown below (project compiled in the `release` mode):
@@ -211,119 +215,111 @@ to an Erlang node, exchange messages, make RPC calls, and receive I/O requests.
 Here's an example use of the eixx library:
 
 ```cpp
-void on_message(otp_mailbox& a_mbox, const std::error_code& ec) {
-    // On timeout ec == std::errc::timed_out
-    if (ec == std::errc::timed_out) {
-        std::cout << "Mailbox " << a_mbox.self() << " timeout: "
-                  << ec.message() << std::endl;
-    } else {
-        // The mailbox has a queue of transport messages.
-        // Dequeue next message from the mailbox.
-        std::unique_ptr<transport_msg> dist_msg;
+#include <eixx/alloc_std.hpp>   // Selects the allocator; include it first
+#include <eixx/eixx.hpp>
+#include <chrono>
+#include <iostream>
 
-        while (dist_msg.reset(a_mbox.receive())) {
-            std::cout << "Main mailbox got a distributed transport message:\n  "
-                      << *dist_msg << std::endl;
+using namespace eixx;
 
-            // Compile the following pattern into the corresponding abstract tree.
-            // The expression must be a valid Erlang term
-            static const eterm s_pattern = eterm::format("{From, {command, Cmd}}");
+// Return true to keep receiving, or false to stop.
+bool on_message(otp_mailbox& a_mbox, transport_msg*& a_msg) {
+  // On timeout there is no message
+  if (!a_msg) {
+    std::cout << "Mailbox " << a_mbox.self() << " timeout" << std::endl;
+    return true;
+  }
 
-            varbind binding;
+  // The library frees the message when this handler returns.
+  std::cout << "Main mailbox got a distributed transport message:\n  "
+            << *a_msg << std::endl;
 
-            // Pattern match the message and bind From and Cmd variables
-            if (dist_msg->msg().match(s_pattern, &binding)) {
-                const eterm* cmd = binding->find("Cmd");
-                std::cout << "Got a command " << *cmd << std::endl;
-                // Process command, e.g.:
-                // process_command(binding["From"]->to_pid(), *cmd);
-            }
-        }
-    }
+  // Compile the following pattern into the corresponding abstract tree.
+  // The expression must be a valid Erlang term
+  static const eterm s_pattern = eterm::format("{From, {command, Cmd}}");
 
-    // Schedule next async receive of a message (can also provide a timeout).
-    a_mbox.async_receive(&on_message);
+  varbind binding;
+
+  // Pattern match the message and bind From and Cmd variables
+  if (a_msg->msg().match(s_pattern, &binding)) {
+    const eterm* cmd = binding["Cmd"];
+    std::cout << "Got a command " << *cmd << std::endl;
+    // Process command, e.g.:
+    // process_command(binding["From"]->to_pid(), *cmd);
+  }
+
+  return true;
 }
 
 void on_connect(otp_connection* a_con, const std::string& a_error) {
-    if (!a_error.empty()) {
-        std::cout << a_error << std::endl;
-        return;
-    }
+  if (!a_error.empty()) {
+    std::cout << a_error << std::endl;
+    return;
+  }
 
-    // Illustrate creation of Erlang terms.
-    eterm t1 = eterm::format("{ok, ~i}", 10);
-    eterm t2 = tuple::make(10, 1.0, atom("test"), "abc");
-    eterm t3("This is a string");
-    eterm t4(tuple::make(t1, t2, t3));
+  // Illustrate creation of Erlang terms.
+  eterm t1 = eterm::format("{ok, ~i}", 10);
+  eterm t2 = tuple::make(10, 1.0, atom("test"), "abc");
+  eterm t3("This is a string");
+  eterm t4(tuple::make(t1, t2, t3));
 
-    otp_node*    node = a_con->node();
-    otp_mailbox* mbox = node->get_mailbox("main");
+  otp_node*    node = a_con->node();
+  otp_mailbox* mbox = node->get_mailbox(atom("main"));
 
-    // Send a message: {{ok, 10}, {10, 1.0, 'test', "abc"}, "This is a string"}
-    // to an Erlang process named 'test' running
-    // on node "abc@myhost"
+  // Send a message: {{ok, 10}, {10, 1.0, 'test', "abc"}, "This is a string"}
+  // to an Erlang process named 'test' running
+  // on node "abc@myhost"
 
-    node->send(mbox.self(), a_con->remote_node(), atom("test"), t4);
+  node->send(mbox->self(), a_con->remote_nodename(), atom("test"), t4);
 }
 
 int main() {
-    use namespace eixx;
+  eixx::transport::io_context io;
 
-    otp_node node("abc");
+  otp_node node(io, "a@myhost");
 
-    otp_mailbox* mbox = node.create_mailbox("main");
+  otp_mailbox::pointer mbox(node.create_mailbox(atom("main")));
 
-    node.connect(&on_connect, "abc@myhost");
+  node.connect(&on_connect, atom("abc@myhost"));
 
-    // Asynchronously receive a message with a deadline of 10s:
-    mbox->async_receive(&on_message, 10000);
+  // Asynchronously receive messages (-1 = no limit on their number), with a
+  // deadline of 10s for each:
+  mbox->async_receive(&on_message, std::chrono::seconds(10), -1);
 
-    node.run();
+  node.run();
 }
 ```
 
 ### Testing distributed transport ###
 
+Build the project and run the tests:
+
     $ make
+    $ make test
 
-Run tests:
+The test programs can also be run directly, e.g. `build/test/test-eterm`.
 
-    $ LD_LIBRARY_PATH=$LD_LIBRARY_PATH:. ./test_eterm
-
-Test distributed transport:
-
-    $ cd src
-
-    # In this example we assume the host name of "fc12".
+Test distributed transport. In this example we assume the host name of "fc12".
+Both nodes must use the same cookie (use the `-c` option of `test-node` to
+override the default one):
 
     [Shell A]$ erl -sname abc
     (abc@fc12)1> register(test, self()).
 
-    [Shell B]$ ./test_node -n a@fc12 -r abc@fc12
-    Connected to node: abc@fc12
-    I/O server got a message:
-        #DistMsg{
-            type=SEND,
-            cntrl={2,'',#Pid<a@fc12.1.0>},
-            msg={io_request,#Pid<abc@fc12.273.0>,#Pid<a@fc12.1.0>,
-                    {put_chars,<<"This is a test string">>}}}
+    [Shell B]$ build/src/test-node -n a@fc12 -r abc@fc12
+    Server time: 06:55:45.348984
+    Sending DONE message
+    I/O request from server: <<"This is a test string">>
+    I/O request from server: <<"DONE">>
+    Disconnected from remote node abc@fc12
 
-The message above is a result of the `on_connect()` handler in `test_node.cpp`
-issuing an rpc call to the abc@fc12 node of `io:put_chars("This is a test
-string")'. This the call selects a locally registered process called
-'io_server' as the group leader for this rpc call, the I/O output is sent
-to that mailbox.
+On connecting, the `on_connect()` handler in `test_node.cpp` issues these calls
+to the abc@fc12 node:
 
-Now you can try to send a message from Erlang to the 'main' mailbox
-registered on the C++ node:
+  - An rpc call of `erlang:now()`. The reply is delivered to the 'main' mailbox,
+    which prints the server time.
+  - An rpc cast of `io:put_chars("This is a test string")`. The cast selects the
+    local mailbox called 'io_server' as the group leader, so the I/O output is
+    sent to that mailbox.
 
-    [Shell A]
-    (abc@fc12)2> {main, a@fc12} ! "This is a test!".
-
-    [Shell B]
-    Main mailbox got a message:
-        #DistMsg{
-            type=REG_SEND,
-            cntrl={6,#Pid<abc@fc12.46.0>,'',main},
-            msg="This is a test!"}
+The program exits when the 'io_server' mailbox receives the "DONE" string.

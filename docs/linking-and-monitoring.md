@@ -22,11 +22,13 @@ what to do with it.
 ## Example
 
 ```cpp
+#include <eixx/alloc_std.hpp>   // Selects the allocator; include it first
 #include <eixx/eixx.hpp>
+#include <memory>
 
 using namespace eixx;
 
-void watch(otp_node& node, const epid<allocator_t>& a_worker)
+void watch(otp_node& node, const epid& a_worker)
 {
   otp_mailbox::pointer mbox(node.create_mailbox(atom("watcher")));
 
@@ -49,8 +51,8 @@ void watch(otp_node& node, const epid<allocator_t>& a_worker)
 }
 ```
 
-`allocator_t` above stands for the allocator your build uses. The example
-shows the calls; adapt the types to your code.
+`eixx/alloc_std.hpp` selects `std::allocator`. To use a pool allocator, include
+`eixx/alloc_pool.hpp` or `eixx/alloc_pool_st.hpp` (single-threaded) instead.
 
 ## Messages a mailbox receives
 

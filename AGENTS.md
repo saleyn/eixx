@@ -20,13 +20,15 @@ and mailbox API over a pluggable transport.
 CMake is the primary build system. A `Makefile` wrapper exists as well.
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake -S . -B build -G Ninja -DTOOLCHAIN=gcc -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
 - `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` is needed with CMake 4.x.
-- `TOOLCHAIN=gcc|clang` selects the compiler in the top-level CMakeLists.
+- `TOOLCHAIN=gcc|clang` selects the compiler in the top-level CMakeLists. It
+  and `CMAKE_BUILD_TYPE` are required.
 - `EIXX_TRANSPORT=asio` (default) or `corosio` (opt-in) selects the transport
   backend. Build and test both when touching transport code.
 - Use `make -j` with a job cap of half the machine's cores, not unbounded
@@ -34,9 +36,9 @@ ctest --test-dir build --output-on-failure
 
 ## Tests
 
-- `test-eterm` (registered as `test-eixx` in ctest), `test-connect`,
-  `test-lockfree`, and `test-corosio` (corosio only) are the ctest targets.
-- `test-perf` is built on Linux and Android only.
+- `test-eterm` (registered as `test-eixx` in ctest), `test-perf`,
+  `test-connect`, `test-lockfree`, and `test-corosio` (corosio only) are the
+  ctest targets.
 - Run the ctest suite before reporting a change as done. Say so plainly if a
   test cannot run in your environment.
 - For memory errors, ASan/UBSan builds are used. Pin
