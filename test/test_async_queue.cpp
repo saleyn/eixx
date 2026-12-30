@@ -225,3 +225,29 @@ TEST_CASE("test_async_queue_pending_batch_keeps_order")
   }
   CHECK(!q.dequeue(v));
 }
+
+// The handler is called no more times than the repeat count, even when more
+// items than that are queued by the time it wakes up.
+TEST_CASE("test_async_queue_repeat_count_is_a_limit")
+{
+  ::eixx::transport::io_context io;
+
+  std::shared_ptr<async_queue<int>> q(new async_queue<int>(io, 16));
+
+  int calls = 0;
+  REQUIRE(!q->async_dequeue([&calls](int& a, const std::error_code& /*ec*/) {
+    CHECK(a == calls);
+    ++calls;
+    return true;
+  }, 2));
+
+  for (int i = 0; i < 5; ++i)
+    REQUIRE(q->enqueue(i));
+
+  io.run();
+  CHECK(calls == 2);
+
+  int v = -1;
+  REQUIRE(q->dequeue(v));
+  CHECK(v == 2);
+}

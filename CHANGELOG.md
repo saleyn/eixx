@@ -80,11 +80,20 @@
   no exit signals. The control messages are applied now, when the receiving
   mailbox consumes its queue or closes. `link()` and `unlink()` also sent the
   wrong message type.
+- `basic_otp_node::connect(handler, node)` did not compile, because the call
+  matched two overloads. It now connects with the default cookie.
+- `async_queue::async_dequeue`, and the mailbox calls built on it, could call
+  the handler more times than the repeat count when several messages were
+  queued. The remaining messages now stay in the queue.
 - `basic_otp_node::send_monitor` returned a reference to a local, so
   `monitor()` read freed memory.
 
 ### Changes
 
+- `basic_otp_mailbox::async_receive()` and `async_match()` wait for one message
+  by default. The default repeat count was 0, which never waited, so the handler
+  was not called if the mailbox was empty. Pass 0 explicitly to keep that
+  behaviour.
 - `basic_otp_mailbox::monitor()` returns the monitor reference, so it can be
   passed to `demonitor()`. Existing callers that ignore the result still
   compile.

@@ -230,7 +230,7 @@ public:
    */
   template <typename CompletionHandler>
   void connect(CompletionHandler h, const atom& a_remote_node,
-               const atom& a_cookie = atom(), int a_reconnect_secs = 0);
+               const atom& a_cookie, int a_reconnect_secs = 0);
 
   /**
    * Set up a connection to an Erlang node, using default cookie

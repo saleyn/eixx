@@ -123,6 +123,9 @@ private:
         repeat_count = dec_repeat_count(repeat_count);
         if (!h(value, std::error_code()))
           return;
+        // The requested number of items was handled. Leave the rest queued.
+        if (!repeat_count)
+          return;
       }
 
       static const auto s_timeout =

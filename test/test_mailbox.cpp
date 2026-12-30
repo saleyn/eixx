@@ -27,6 +27,7 @@ limitations under the License.
 */
 
 #include <iostream>
+#include <memory>
 #include <catch2/catch_test_macros.hpp>
 #include "test_alloc.hpp"
 #include <eixx/eixx.hpp>
@@ -61,4 +62,52 @@ TEST_CASE("test_mailbox")
     //node.registry().erase(b.get());
   }
   //std::cerr << "mailbox count " << node.registry().count() << std::endl;
+}
+
+// With the default repeat count async_receive() waits for one message, and
+// leaves the messages that follow it in the mailbox.
+TEST_CASE("test_mailbox_async_receive_default_count")
+{
+  ::eixx::transport::io_context io;
+  otp_node node(io, "a");
+  otp_mailbox::pointer mbox(node.create_mailbox(atom("one_shot")));
+
+  int count = 0;
+  bool sync = mbox->async_receive(
+    [&count](otp_mailbox& /*a_mbox*/, transport_msg*& a_msg) {
+      if (a_msg)
+        ++count;
+      return true;
+    });
+  REQUIRE(!sync);
+
+  node.send(mbox->self(), eterm(1));
+  node.send(mbox->self(), eterm(2));
+  io.run();
+
+  CHECK(count == 1);
+
+  std::unique_ptr<transport_msg> msg(mbox->receive());
+  REQUIRE(msg);
+  CHECK(msg->msg().to_long() == 2);
+}
+
+// An explicit repeat count of 0 polls the mailbox without waiting.
+TEST_CASE("test_mailbox_async_receive_zero_count_polls")
+{
+  ::eixx::transport::io_context io;
+  otp_node node(io, "a");
+  otp_mailbox::pointer mbox(node.create_mailbox(atom("poll")));
+
+  int count = 0;
+  bool sync = mbox->async_receive(
+    [&count](otp_mailbox& /*a_mbox*/, transport_msg*& /*a_msg*/) {
+      ++count;
+      return true;
+    }, std::chrono::milliseconds(-1), 0);
+  CHECK(sync);
+
+  node.send(mbox->self(), eterm(1));
+  io.run();
+  CHECK(count == 0);
 }

@@ -189,19 +189,23 @@ public:
   /**
    * Call a handler on asynchronous delivery of message(s).
    *
-   * The call is non-blocking. If returns Upon timeout
-   * or delivery of a message to the mailbox the handler \a h will be
-   * invoked.  The handler must have a signature with three arguments:
+   * The call is non-blocking. Upon timeout or delivery of a message to the
+   * mailbox the handler \a h will be invoked.  The handler must have the
+   * following signature:
    * \code
-   * void handler(basic_otp_mailbox<Alloc, Mutex>& a_mailbox,
-   *              transport_msg<Alloc>*&           a_msg,
-   *              ::std::error_code&     a_err);
+   * bool handler(basic_otp_mailbox<Alloc, Mutex>& a_mailbox,
+   *              transport_msg<Alloc>*&           a_msg);
    * \endcode
-   * In case of timeout the error will be set to non-zero value
+   * In case of timeout \a a_msg is NULL. Otherwise the message is deleted when
+   * the handler returns, unless the handler takes ownership of it by setting
+   * \a a_msg to NULL. The handler returns true to continue waiting for
+   * messages (up to \a a_repeat_count), or false to stop.
    *
    * @param h is the handler to call upon arrival of a message
    * @param a_timeout is the timeout interval to wait for message (-1 = infinity)
-   * @param a_repeat_count is the number of messages to wait (-1 = infinite)
+   * @param a_repeat_count is the number of messages to wait (-1 = infinite).
+   *   A timeout counts as a message. By default wait for one message. Pass 0
+   *   to only handle a message that is already in the mailbox, without waiting.
    * @return true if the message was synchronously received
    * @throws std::runtime_error
    **/
@@ -210,7 +214,7 @@ public:
   (
     const OnReceive& h,
     std::chrono::milliseconds a_timeout = std::chrono::milliseconds(-1),
-    int a_repeat_count = 0
+    int a_repeat_count = 1
   );
 
   /**
@@ -229,7 +233,8 @@ public:
    *   \code
    *      void on_timeout(basic_otp_mailbox<Alloc,Mutex>&);
    *   \endcode
-   * @param a_repeat_count number of messages to wait (-1 = infinite)
+   * @param a_repeat_count number of messages to wait (-1 = infinite), with
+   *   the same meaning as in async_receive()
    * @throws std::runtime_error
    */
   template <typename OnTimeout>
@@ -238,7 +243,7 @@ public:
     const marshal::eterm_pattern_matcher<Alloc>& a_matcher,
     const OnTimeout& a_on_timeout,
     std::chrono::milliseconds a_timeout = std::chrono::milliseconds(-1),
-    int a_repeat_count = 0
+    int a_repeat_count = 1
   );
 
   /// Deliver a message to this mailbox. The call is thread-safe.

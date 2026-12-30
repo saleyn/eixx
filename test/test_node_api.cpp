@@ -35,6 +35,15 @@ bool on_msg_cb([[maybe_unused]] otp_mailbox& a_mbox,
   return true;
 }
 
+// Each way of calling connect() must resolve to one overload.
+using connect_cb = void (*)(otp_connection*, const std::string&);
+static_assert(requires(otp_node& a_node, connect_cb a_cb, atom a_name) {
+  a_node.connect(a_cb, a_name);
+  a_node.connect(a_cb, a_name, 5);
+  a_node.connect(a_cb, a_name, atom("cookie"));
+  a_node.connect(a_cb, a_name, atom("cookie"), 5);
+});
+
 } // namespace
 
 TEST_CASE("test_node_callback_signatures")
