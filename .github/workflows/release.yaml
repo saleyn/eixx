@@ -1,8 +1,9 @@
 name: Release
 
 on:
-  # Run once per push to master, when the CI workflow completes. The release package is
-  # built by the build-package job before any tag is created.
+  # Run once per push to master, when the CI workflow completes. The build-and-test
+  # job runs before any tag is created. The release job then waits for approval in the
+  # "release" environment.
   workflow_run:
     workflows:
       - "CI"
@@ -115,16 +116,16 @@ jobs:
             if [ "$OUTCOME" != "success" ]; then
               echo "- **Result**: failed (see the Resolve release version step)"
             elif [ "$SHOULD_TAG" = "true" ]; then
-              echo "- **Result**: new version, will build the package, create tag ${TAG} and release"
+              echo "- **Result**: new version, will build, then wait for approval to create tag ${TAG} and release"
             else
               echo "- **Result**: tag ${TAG} already exists, nothing to do"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  build-package:
-    # Builds, tests and packs the library from the commit being released. Runs before
-    # tagging, so a failed build leaves no tag behind.
-    name: Build package (linux-x86_64)
+  build-and-test:
+    # Builds and tests the commit being released, since a manual dispatch does not check
+    # CI. Runs before tagging, so a failed build leaves no tag behind.
+    name: Build and test
     runs-on: ubuntu-latest
     container: gcc:14
     needs: [detect]
@@ -147,7 +148,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             python3-pip ninja-build make git \
-            erlang-dev erlang-base libssl-dev pkg-config
+            erlang-dev erlang-base libssl-dev
           pip install -q --break-system-packages cmake
           cmake --version
 
@@ -156,100 +157,23 @@ jobs:
           jobs=$(( $(nproc) / 2 ))
           [ "$jobs" -ge 1 ] || jobs=1
 
-          # CMAKE_CXX_FLAGS replaces the project's default flags, which include
-          # -march=native: a package built with it may crash on another CPU.
-          # -ffat-lto-objects keeps libeixx.a usable by other compilers.
-          configure() {
-            cmake -S . -B build -G Ninja \
-              -DTOOLCHAIN=gcc \
-              -DCMAKE_BUILD_TYPE="$1" \
-              -DCMAKE_INSTALL_PREFIX=/usr/local \
-              -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-              -DCMAKE_CXX_FLAGS="-Wall -Wno-deprecated -Wno-deprecated-declarations -ffat-lto-objects"
-          }
-
-          # The Release install also installs the debug libraries (libeixx_d), so they are
-          # built first, in the same build directory.
-          configure Debug
-          cmake --build build --parallel "$jobs" --target eixx eixx_static
-          configure Release
+          cmake -S . -B build -G Ninja \
+            -DTOOLCHAIN=gcc \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build --parallel "$jobs"
 
       - name: Test
         working-directory: build
         run: ctest --output-on-failure
 
-      - name: Pack
-        run: |
-          DESTDIR="$PWD/stage" cmake --install build
-          mkdir -p dist
-          # Unpacks into /usr/local, the prefix that eixx.pc refers to. The asset name
-          # carries no version, so releases/latest/download/<name> always works.
-          tar -C stage/usr/local --owner=0 --group=0 -czf dist/eixx-linux-x86_64.tar.gz \
-            include lib share
-          tar -tzf dist/eixx-linux-x86_64.tar.gz | grep -v '/include/\|^include/'
-
-      - name: Check package
-        # Compiles and runs a program that uses only the packed files, Asio and Erlang's ei.
-        run: |
-          tar -C /usr/local -xzf dist/eixx-linux-x86_64.tar.gz
-          mkdir -p check
-          cat > check/main.cpp <<'EOF'
-          #include <eixx/alloc_std.hpp>
-          #include <eixx/eixx.hpp>
-          #include <iostream>
-
-          int main() {
-            eixx::transport::io_context io;
-            eixx::otp_node node(io, "check@localhost", "cookie");
-            std::cout << eixx::eterm::format("{ok, ~i}", 10).to_string() << std::endl;
-          }
-          EOF
-          export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig
-          g++ -std=c++26 check/main.cpp -o check/main -pthread \
-            -Ibuild/_deps/asio-src/asio/include $(pkg-config --cflags --libs eixx)
-          ./check/main | tee check/out
-          grep -qx '{ok,10}' check/out
-
-      - name: Upload package
-        uses: actions/upload-artifact@v4
-        with:
-          name: eixx-linux-x86_64
-          path: dist/*
-          if-no-files-found: error
-
-  create-tag:
-    name: Create Tag
+  release:
+    # Waits for a required reviewer of the "release" environment. One approval covers both
+    # the tag and the GitHub release.
+    name: Create Tag and GitHub Release
     runs-on: ubuntu-latest
     environment: release
-    needs: [detect, build-package]
-    if: needs.detect.outputs.should_tag == 'true'
-    permissions:
-      contents: write
-
-    steps:
-      - name: Create tag ${{ needs.detect.outputs.tag }}
-        # The job's own token is enough: no other workflow is triggered by the tag.
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO:     ${{ github.repository }}
-          TAG:      ${{ needs.detect.outputs.tag }}
-          COMMIT:   ${{ needs.detect.outputs.commit }}
-        run: |
-          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT"
-
-          {
-            echo "### :bookmark: Tag created"
-            echo
-            echo "- **Tag**: \`$TAG\`"
-            echo "- **Commit**: \`${COMMIT:0:7}\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  create-github-release:
-    name: Create GitHub Release
-    runs-on: ubuntu-latest
-    environment: release
-    needs: [detect, build-package, create-tag]
+    needs: [detect, build-and-test]
     if: needs.detect.outputs.should_tag == 'true'
     permissions:
       contents: write
@@ -261,21 +185,34 @@ jobs:
           ref: ${{ needs.detect.outputs.commit }}
           persist-credentials: false
 
-      - name: Download package
-        uses: actions/download-artifact@v4
-        with:
-          pattern: eixx-*
-          merge-multiple: true
-          path: release-artifacts
-
       - name: Prepare release files
         env:
           VERSION: ${{ needs.detect.outputs.version }}
         run: |
+          mkdir -p release-artifacts
           git archive --format=tar.gz --prefix="eixx-$VERSION/" \
             -o release-artifacts/eixx-source.tar.gz HEAD
           (cd release-artifacts && sha256sum eixx-*.tar.gz > SHA256SUMS)
           cat release-artifacts/SHA256SUMS
+
+      - name: Create tag ${{ needs.detect.outputs.tag }}
+        # The job's own token is enough: no other workflow is triggered by the tag.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO:     ${{ github.repository }}
+          TAG:      ${{ needs.detect.outputs.tag }}
+          COMMIT:   ${{ needs.detect.outputs.commit }}
+        run: |
+          # The tag already exists if this job is re-run after the release step failed.
+          if EXISTING=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null); then
+            if [ "$EXISTING" != "$COMMIT" ]; then
+              echo "ERROR: Tag $TAG already exists at $EXISTING, expected $COMMIT"
+              exit 1
+            fi
+            echo "Tag $TAG already exists at this commit"
+          else
+            gh api "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT"
+          fi
 
       - name: Create GitHub Release ${{ needs.detect.outputs.tag }}
         id: release
